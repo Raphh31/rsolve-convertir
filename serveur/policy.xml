@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Règles ImageMagick de Rsolve Convertir Serveur : on n'autorise que ce dont on a besoin. -->
+<policymap>
+  <policy domain="resource" name="memory" value="1GiB"/>
+  <policy domain="resource" name="map" value="2GiB"/>
+  <policy domain="resource" name="disk" value="8GiB"/>
+  <policy domain="resource" name="width" value="32KP"/>
+  <policy domain="resource" name="height" value="32KP"/>
+  <policy domain="resource" name="area" value="512MP"/>
+  <policy domain="resource" name="time" value="600"/>
+  <policy domain="resource" name="list-length" value="512"/>
+  <!-- Aucun programme externe lancé par ImageMagick (Ghostscript, curl…) -->
+  <policy domain="delegate" rights="none" pattern="*"/>
+  <!-- Formats à risque : PostScript, PDF, XPS, scripts de dessin, SVG (lu par rsvg-convert à part), adresses web -->
+  <policy domain="coder" rights="none" pattern="{PS,PS2,PS3,EPS,EPI,EPSI,EPSF,EPT,PDF,PDFA,XPS,PCL,MVG,MSL,TEXT,SHOW,WIN,X,URL,HTTP,HTTPS,FTP,SVG,MSVG,RSVG}"/>
+  <!-- Pas de lecture indirecte de fichiers (@/chemin) -->
+  <policy domain="path" rights="none" pattern="@*"/>
+</policymap>

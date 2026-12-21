@@ -1,0 +1,12 @@
+bin/
+obj/
+.vs/
+*.user
+dist/
+*.zip
+Sauvegardes/
+Rapports/
+Config/
+__pycache__/
+.pytest_cache/
+serveur/.env

@@ -1,0 +1,39 @@
+name: Serveur Rsolve Lab
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'serveur/**'
+      - '.github/workflows/serveur.yml'
+  workflow_dispatch:
+
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Tests dans le conteneur (tous les moteurs réels)
+        run: docker build --target tests -t rsolve-convertir-tests serveur
+
+      - name: Image finale
+        run: docker build --target final -t rsolve-convertir-serveur serveur
+
+      - name: Essai en conditions réelles (lecture seule, sans droits)
+        run: |
+          docker run -d --name rc -p 8790:8790 --read-only --tmpfs /tmp:size=512m --cap-drop ALL \
+            --security-opt no-new-privileges:true -v rc-travail:/travail \
+            -e RSOLVE_CLE=cle-essai-github-actions-0123456789 rsolve-convertir-serveur
+          for i in $(seq 1 30); do curl -sf http://127.0.0.1:8790/api/ping && break; sleep 1; done
+          echo
+          printf '# Essai\n\nBonjour **Rsolve Lab**.\n' > essai.md
+          curl -sf -o essai.pdf -X POST --data-binary @essai.md -H "X-Api-Key: cle-essai-github-actions-0123456789" \
+            "http://127.0.0.1:8790/api/convertir?nom=essai.md&vers=pdf"
+          head -c 5 essai.pdf | grep -q '%PDF' && echo "Markdown → PDF : ok"
+          code=$(curl -s -o /dev/null -w '%{http_code}' -X POST --data-binary @essai.md "http://127.0.0.1:8790/api/convertir?nom=essai.md&vers=pdf")
+          test "$code" = "401" && echo "Sans clé : refusé (401)"
+          curl -sf -H "X-Api-Key: cle-essai-github-actions-0123456789" http://127.0.0.1:8790/api/sante
+          echo
+          docker logs rc
+          docker inspect --format '{{.State.Health.Status}}' rc || true

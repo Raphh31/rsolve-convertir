@@ -1,0 +1,30 @@
+# Rsolve Convertir Serveur sur Rsolve Lab
+# 1. cp .env.exemple .env puis mets ta clé dedans
+# 2. docker compose up -d --build
+services:
+  rsolve-convertir:
+    build:
+      context: .
+      target: final
+    image: rsolve-convertir-serveur:latest
+    container_name: rsolve-convertir
+    restart: unless-stopped
+    env_file: .env
+    ports:
+      - "8790:8790"
+    volumes:
+      - travail:/travail
+    # Durcissement : système de fichiers en lecture seule, aucun droit spécial
+    read_only: true
+    tmpfs:
+      - /tmp:size=512m
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    mem_limit: 3g
+    cpus: 4
+    pids_limit: 512
+
+volumes:
+  travail:

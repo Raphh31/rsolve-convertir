@@ -1,0 +1,73 @@
+name: Appli Windows
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'src/**'
+      - 'tests/**'
+      - '.github/workflows/build.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Tests des moteurs (vrais fichiers)
+        shell: pwsh
+        run: |
+          dotnet build tests/RsolveConvertir.Tests/RsolveConvertir.Tests.csproj -c Release -nologo
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          $exe = Get-ChildItem -Recurse tests/RsolveConvertir.Tests/bin/Release -Filter RsolveConvertir.Tests.exe | Select-Object -First 1
+          & $exe.FullName
+          if ($LASTEXITCODE -ne 0) { Write-Error "$LASTEXITCODE vérification(s) en échec"; exit 1 }
+
+      - name: Compiler l'appli
+        run: dotnet build src/RsolveConvertir/RsolveConvertir.csproj -c Release -nologo -p:Version=1.0.${{ github.run_number }}
+
+      - name: Contrôle de l'exe seul (bibliothèques embarquées)
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory dist | Out-Null
+          $exe = Get-ChildItem -Recurse src/RsolveConvertir/bin/Release -Filter RsolveConvertir.exe | Select-Object -First 1
+          Copy-Item $exe.FullName dist/
+          $p = Start-Process -FilePath (Resolve-Path dist/RsolveConvertir.exe) -ArgumentList '--auto-test' -Wait -PassThru
+          Get-Content "$env:LOCALAPPDATA\Rsolve\Convertir\temp\auto-test.log" -ErrorAction SilentlyContinue
+          if ($p.ExitCode -ne 0) { Write-Error "L'exe seul ne fonctionne pas (code $($p.ExitCode))"; exit 1 }
+          "Taille de l'exe : {0:N1} Mo" -f ((Get-Item dist/RsolveConvertir.exe).Length / 1MB)
+
+      - name: Préparer les fichiers
+        shell: pwsh
+        run: |
+          Compress-Archive -Path dist/* -DestinationPath RsolveConvertir.zip
+          # Empreinte SHA-256 publiée avec l'exe : la mise à jour intégrée la vérifie
+          $h = (Get-FileHash dist/RsolveConvertir.exe -Algorithm SHA256).Hash.ToLowerInvariant()
+          Set-Content -Path RsolveConvertir.exe.sha256 -Value "$h  RsolveConvertir.exe" -Encoding ascii -NoNewline
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: RsolveConvertir
+          path: dist/
+
+      - name: Publier la release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.${{ github.run_number }}
+          name: Rsolve Convertir 1.0.${{ github.run_number }}
+          body: |
+            Télécharge **RsolveConvertir.exe** et lance-le (pas besoin des droits admin).
+            Si Windows affiche « Windows a protégé votre ordinateur » : Informations complémentaires, puis Exécuter quand même.
+            Le serveur pour Rsolve Lab est dans le dossier `serveur/` du repo (voir docs/deploiement-homelab.md).
+          files: |
+            dist/RsolveConvertir.exe
+            RsolveConvertir.exe.sha256
+            RsolveConvertir.zip

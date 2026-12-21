@@ -1,0 +1,684 @@
+<Window x:Class="RsolveConvertir.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:v="clr-namespace:RsolveConvertir.Views"
+        xmlns:c="clr-namespace:RsolveConvertir.Core"
+        Title="Rsolve Convertir" Width="1200" Height="800" MinWidth="1000" MinHeight="640"
+        WindowStartupLocation="CenterScreen" Icon="Assets/rsolve.ico"
+        Background="{StaticResource BgBrush}" Foreground="{StaticResource TextBrush}"
+        FontFamily="{StaticResource UiFont}" FontSize="13"
+        TextOptions.TextFormattingMode="Display" UseLayoutRounding="True"
+        AllowDrop="True" DragOver="Fenetre_DragOver" Drop="Fenetre_Drop">
+
+    <Window.Resources>
+        <!-- Icônes : police Segoe MDL2 Assets, présente sur Windows 10 et 11 -->
+        <Style x:Key="Glyphe" TargetType="TextBlock">
+            <Setter Property="FontFamily" Value="Segoe MDL2 Assets"/>
+            <Setter Property="FontSize" Value="15"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="Margin" Value="0,0,12,0"/>
+        </Style>
+
+        <!-- Carte cliquable pour choisir une option (préréglage du dossier surveillé) -->
+        <Style x:Key="CarteChoix" TargetType="RadioButton">
+            <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Margin" Value="0,0,0,6"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RadioButton">
+                        <Border x:Name="b" Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource BorderBrush}"
+                                BorderThickness="1" CornerRadius="10" Padding="14,10">
+                            <ContentPresenter/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="b" Property="Background" Value="{StaticResource Surface2Brush}"/>
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="b" Property="BorderBrush" Value="{StaticResource AccentBrush}"/>
+                                <Setter TargetName="b" Property="Background" Value="{StaticResource Surface2Brush}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="MessageFichier" TargetType="TextBlock" BasedOn="{StaticResource Muted}">
+            <Setter Property="Margin" Value="0,3,0,0"/>
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding EnErreur}" Value="True">
+                    <Setter Property="Foreground" Value="{StaticResource DangerBrush}"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Termine}" Value="True">
+                    <Setter Property="Foreground" Value="{StaticResource SuccessBrush}"/>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+
+        <Style x:Key="Segments" TargetType="Border">
+            <Setter Property="Background" Value="{StaticResource BgBrush}"/>
+            <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="8"/>
+            <Setter Property="Padding" Value="3"/>
+        </Style>
+
+        <!-- Carte d'un fichier dans les listes -->
+        <DataTemplate x:Key="CarteFichier" DataType="{x:Type v:FichierVM}">
+            <Border Style="{StaticResource Card}" Padding="12,10" Margin="0,0,0,6">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="56"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <Grid Width="44" Height="44" HorizontalAlignment="Left" VerticalAlignment="Center">
+                        <Border CornerRadius="8" Background="{StaticResource Surface2Brush}"
+                                Visibility="{Binding AMiniature, Converter={StaticResource InvBoolToVis}}">
+                            <TextBlock Text="{Binding Badge}" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <Border CornerRadius="8" Visibility="{Binding AMiniature, Converter={StaticResource BoolToVis}}">
+                            <Border.Background>
+                                <ImageBrush ImageSource="{Binding Miniature}" Stretch="UniformToFill"/>
+                            </Border.Background>
+                        </Border>
+                    </Grid>
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,12,0">
+                        <TextBlock Text="{Binding Nom}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                        <TextBlock Text="{Binding Infos}" Style="{StaticResource Muted}" Margin="0,2,0,0"/>
+                        <TextBlock Text="{Binding Message}" Style="{StaticResource MessageFichier}" TextWrapping="Wrap"/>
+                        <ProgressBar Margin="0,7,0,0" Value="{Binding Progression}" IsIndeterminate="{Binding Indetermine}" Maximum="100"
+                                     Visibility="{Binding EnCours, Converter={StaticResource BoolToVis}}"/>
+                    </StackPanel>
+                    <Button Grid.Column="2" Content="Montrer" Style="{StaticResource LinkButton}" VerticalAlignment="Center" Margin="0,0,10,0"
+                            Click="MontrerResultat_Click" Tag="{Binding}" Visibility="{Binding AResultat, Converter={StaticResource BoolToVis}}"/>
+                    <Button Grid.Column="3" Content="&#xE711;" FontFamily="Segoe MDL2 Assets" FontSize="11" Style="{StaticResource IconButton}"
+                            ToolTip="Retirer de la liste" Click="Retirer_Click" Tag="{Binding}"
+                            Visibility="{Binding PeutRetirer, Converter={StaticResource BoolToVis}}"/>
+                </Grid>
+            </Border>
+        </DataTemplate>
+
+        <!-- Carte d'un fichier avec boutons monter / descendre (ordre de fusion des PDF) -->
+        <DataTemplate x:Key="CarteOrdonnee" DataType="{x:Type v:FichierVM}">
+            <Border Style="{StaticResource Card}" Padding="12,10" Margin="0,0,0,6">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="56"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <Border Width="44" Height="44" CornerRadius="8" Background="{StaticResource Surface2Brush}" HorizontalAlignment="Left">
+                        <TextBlock Text="{Binding Badge}" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Border>
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,12,0">
+                        <TextBlock Text="{Binding Nom}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                        <TextBlock Text="{Binding Infos}" Style="{StaticResource Muted}" Margin="0,2,0,0"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Button Content="&#xE70E;" FontFamily="Segoe MDL2 Assets" FontSize="11" Style="{StaticResource IconButton}" ToolTip="Monter" Click="Monter_Click" Tag="{Binding}"/>
+                        <Button Content="&#xE70D;" FontFamily="Segoe MDL2 Assets" FontSize="11" Style="{StaticResource IconButton}" ToolTip="Descendre" Click="Descendre_Click" Tag="{Binding}"/>
+                        <Button Content="&#xE711;" FontFamily="Segoe MDL2 Assets" FontSize="11" Style="{StaticResource IconButton}" ToolTip="Retirer" Click="Retirer_Click" Tag="{Binding}"/>
+                    </StackPanel>
+                </Grid>
+            </Border>
+        </DataTemplate>
+    </Window.Resources>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <!-- ================= En-tête ================= -->
+        <Border Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,0,1" Padding="20,12">
+            <DockPanel LastChildFill="False">
+                <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Image Source="Assets/logo.png" Height="26" RenderOptions.BitmapScalingMode="HighQuality" ToolTip="Rsolve"/>
+                    <Border Width="1" Height="22" Background="{StaticResource BorderBrush}" Margin="14,0,12,0"/>
+                    <TextBlock Text="Convertir" FontSize="16" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center"/>
+                </StackPanel>
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button x:Name="BoutonMaj" Style="{StaticResource PrimaryButton}" Padding="12,6" FontSize="12.5" Margin="0,0,14,0"
+                            Visibility="Collapsed" Click="Maj_Click"/>
+                    <Border x:Name="BadgeLab" Style="{StaticResource Pill}" Background="{StaticResource NeutralSoftBrush}" Padding="10,5"
+                            Cursor="Hand" MouseLeftButtonUp="BadgeLab_Click" ToolTip="Où sont faites les conversions (clic : réglages)">
+                        <StackPanel Orientation="Horizontal">
+                            <Ellipse x:Name="PointLab" Width="8" Height="8" Fill="{StaticResource MutedBrush}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                            <TextBlock x:Name="TexteLab" Text="Rsolve Lab non configuré" FontSize="12" FontWeight="SemiBold"
+                                       Foreground="{StaticResource MutedBrush}"/>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </DockPanel>
+        </Border>
+
+        <Grid Grid.Row="1">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="210"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+
+            <!-- ================= Menu ================= -->
+            <Border Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,1,0">
+                <DockPanel Margin="12,16">
+                    <StackPanel DockPanel.Dock="Bottom" Margin="8,0">
+                        <TextBlock Text="Votre informatique, résolue." Style="{StaticResource Muted}" FontSize="11.5"/>
+                        <TextBlock x:Name="TexteVersionMenu" Style="{StaticResource Muted}" FontSize="11.5" Margin="0,2,0,0"/>
+                    </StackPanel>
+                    <StackPanel>
+                        <RadioButton x:Name="NavConvertir" GroupName="Nav" Style="{StaticResource NavButton}" IsChecked="True" Checked="Nav_Checked">
+                            <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE8AB;" Style="{StaticResource Glyphe}"/><TextBlock Text="Convertir"/></StackPanel>
+                        </RadioButton>
+                        <RadioButton x:Name="NavPdf" GroupName="Nav" Style="{StaticResource NavButton}" Checked="Nav_Checked">
+                            <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE8A5;" Style="{StaticResource Glyphe}"/><TextBlock Text="Outils PDF"/></StackPanel>
+                        </RadioButton>
+                        <RadioButton x:Name="NavArchives" GroupName="Nav" Style="{StaticResource NavButton}" Checked="Nav_Checked">
+                            <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE7B8;" Style="{StaticResource Glyphe}"/><TextBlock Text="Archives"/></StackPanel>
+                        </RadioButton>
+                        <RadioButton x:Name="NavSurveille" GroupName="Nav" Style="{StaticResource NavButton}" Checked="Nav_Checked">
+                            <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE8B7;" Style="{StaticResource Glyphe}"/><TextBlock Text="Dossier surveillé"/></StackPanel>
+                        </RadioButton>
+                        <RadioButton x:Name="NavHistorique" GroupName="Nav" Style="{StaticResource NavButton}" Checked="Nav_Checked">
+                            <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE81C;" Style="{StaticResource Glyphe}"/><TextBlock Text="Historique"/></StackPanel>
+                        </RadioButton>
+                        <RadioButton x:Name="NavReglages" GroupName="Nav" Style="{StaticResource NavButton}" Checked="Nav_Checked">
+                            <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE713;" Style="{StaticResource Glyphe}"/><TextBlock Text="Réglages"/></StackPanel>
+                        </RadioButton>
+                    </StackPanel>
+                </DockPanel>
+            </Border>
+
+            <Grid Grid.Column="1" Margin="24,20,24,16">
+
+                <!-- ================= Page Convertir ================= -->
+                <Grid x:Name="PageConvertir">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="20"/>
+                        <ColumnDefinition Width="350"/>
+                    </Grid.ColumnDefinitions>
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
+                        <StackPanel>
+                            <TextBlock Text="Convertir" Style="{StaticResource PageTitle}"/>
+                            <TextBlock Text="Tout se passe sur ce PC ou sur Rsolve Lab : rien ne part sur un site d'Internet." Style="{StaticResource Muted}" Margin="0,4,0,0"/>
+                        </StackPanel>
+                        <ItemsControl Grid.Row="1" x:Name="ListePrereglages" Margin="0,14,0,0">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate DataType="{x:Type c:Prereglage}">
+                                    <Button Content="{Binding Nom}" ToolTip="{Binding Description}" Tag="{Binding}" Style="{StaticResource SecondaryButton}"
+                                            Padding="11,5" FontSize="12.5" Margin="0,0,6,6" Click="Prereglage_Click"/>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+
+                        <!-- Zone de dépôt -->
+                        <Grid Grid.Row="2" Margin="0,8,0,10">
+                            <Grid x:Name="ZoneVide" Height="220">
+                                <Rectangle RadiusX="12" RadiusY="12" Stroke="{StaticResource BorderBrush}" StrokeThickness="1.5"
+                                           StrokeDashArray="5 4" Fill="{StaticResource SurfaceBrush}"/>
+                                <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                                    <TextBlock Text="&#xE898;" FontFamily="Segoe MDL2 Assets" FontSize="30" Foreground="{StaticResource AccentBrush}" HorizontalAlignment="Center"/>
+                                    <TextBlock Text="Dépose tes fichiers ici" FontSize="16" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,12,0,0"/>
+                                    <TextBlock Text="Photos, PDF, vidéos, sons, documents, livres, archives…" Style="{StaticResource Muted}" HorizontalAlignment="Center" Margin="0,4,0,14"/>
+                                    <Button Content="Choisir des fichiers" Style="{StaticResource SecondaryButton}" HorizontalAlignment="Center" Click="Ajouter_Click"/>
+                                </StackPanel>
+                            </Grid>
+                            <Border x:Name="BarreAjout" Visibility="Collapsed" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="10"
+                                    Background="{StaticResource SurfaceBrush}" Padding="14,9">
+                                <DockPanel>
+                                    <Button DockPanel.Dock="Right" Content="Vider la liste" Style="{StaticResource LinkButton}" VerticalAlignment="Center" Click="Vider_Click"/>
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="&#xE898;" FontFamily="Segoe MDL2 Assets" Foreground="{StaticResource AccentBrush}" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                                        <TextBlock x:Name="TexteNombre" VerticalAlignment="Center" Margin="0,0,14,0"/>
+                                        <Button Content="Ajouter" Style="{StaticResource SecondaryButton}" Padding="12,5" Click="Ajouter_Click"/>
+                                    </StackPanel>
+                                </DockPanel>
+                            </Border>
+                        </Grid>
+
+                        <ScrollViewer Grid.Row="3" VerticalScrollBarVisibility="Auto">
+                            <ItemsControl x:Name="ListeFichiersCtl" ItemTemplate="{StaticResource CarteFichier}"/>
+                        </ScrollViewer>
+                    </Grid>
+
+                    <!-- Panneau d'options -->
+                    <Border Grid.Column="2" Style="{StaticResource Card}" Padding="18,16" Margin="0">
+                        <DockPanel>
+                            <StackPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
+                                <Button x:Name="BoutonLancer" Content="Convertir" Style="{StaticResource PrimaryButton}" Click="Lancer_Click" IsEnabled="False"/>
+                                <Button x:Name="BoutonAnnuler" Content="Annuler" Style="{StaticResource SecondaryButton}" Margin="0,8,0,0" Visibility="Collapsed" Click="Annuler_Click"/>
+                                <TextBlock x:Name="TexteStatut" Style="{StaticResource Muted}" Margin="0,10,0,0" TextAlignment="Center"/>
+                            </StackPanel>
+                            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                                <StackPanel Margin="0,0,6,0">
+                                    <TextBlock Text="Action" Style="{StaticResource Label}" Margin="0,0,0,6"/>
+                                    <Border Style="{StaticResource Segments}">
+                                        <UniformGrid Columns="2">
+                                            <RadioButton x:Name="ActionConvertir" Content="Convertir" GroupName="Action" Style="{StaticResource SegmentButton}" IsChecked="True" Checked="Action_Checked"/>
+                                            <RadioButton x:Name="ActionCompresser" Content="Compresser" GroupName="Action" Style="{StaticResource SegmentButton}" Checked="Action_Checked"/>
+                                            <RadioButton x:Name="ActionNettoyer" Content="Nettoyer" GroupName="Action" Style="{StaticResource SegmentButton}" Checked="Action_Checked"/>
+                                            <RadioButton x:Name="ActionFiligrane" Content="Filigrane" GroupName="Action" Style="{StaticResource SegmentButton}" Checked="Action_Checked"/>
+                                        </UniformGrid>
+                                    </Border>
+
+                                    <!-- Convertir -->
+                                    <StackPanel x:Name="PanneauConvertir">
+                                        <TextBlock Text="Convertir en" Style="{StaticResource Label}"/>
+                                        <ListBox x:Name="ListeFormats" Style="{StaticResource ChipList}" SelectionChanged="Format_Changed">
+                                            <ListBox.ItemTemplate>
+                                                <DataTemplate DataType="{x:Type v:ChoixFormat}">
+                                                    <StackPanel Orientation="Horizontal" ToolTip="{Binding Aide}">
+                                                        <TextBlock Text="{Binding Libelle}" FontWeight="SemiBold" FontSize="12.5"/>
+                                                        <Ellipse Width="5" Height="5" Fill="{StaticResource WarningBrush}" Margin="6,1,0,0" VerticalAlignment="Center"
+                                                                 Visibility="{Binding ViaLab, Converter={StaticResource BoolToVis}}"/>
+                                                    </StackPanel>
+                                                </DataTemplate>
+                                            </ListBox.ItemTemplate>
+                                        </ListBox>
+                                        <TextBlock x:Name="AideFormats" Style="{StaticResource Muted}" Text="Ajoute des fichiers pour voir les formats possibles."/>
+                                        <CheckBox x:Name="CaseUnSeulPdf" Content="Un seul PDF pour toutes les images" Margin="0,10,0,0" Visibility="Collapsed"/>
+
+                                        <StackPanel x:Name="OptionsImage" Visibility="Collapsed">
+                                            <TextBlock Text="Qualité" Style="{StaticResource Label}"/>
+                                            <Border Style="{StaticResource Segments}">
+                                                <UniformGrid Columns="4">
+                                                    <RadioButton x:Name="Q95" Content="Max" GroupName="Qualite" Style="{StaticResource SegmentButton}" Padding="4,6"/>
+                                                    <RadioButton x:Name="Q85" Content="Haute" GroupName="Qualite" Style="{StaticResource SegmentButton}" IsChecked="True"/>
+                                                    <RadioButton x:Name="Q70" Content="Moyenne" GroupName="Qualite" Style="{StaticResource SegmentButton}"/>
+                                                    <RadioButton x:Name="Q55" Content="Légère" GroupName="Qualite" Style="{StaticResource SegmentButton}"/>
+                                                </UniformGrid>
+                                            </Border>
+                                            <TextBlock Text="Largeur maximale (pixels)" Style="{StaticResource Label}"/>
+                                            <TextBox x:Name="ChampLargeur"/>
+                                            <TextBlock Text="Vide : taille d'origine. Exemple : 1920" Style="{StaticResource Muted}" Margin="0,4,0,0"/>
+                                        </StackPanel>
+
+                                        <StackPanel x:Name="OptionsMedia" Visibility="Collapsed">
+                                            <TextBlock Text="Garder seulement un passage (secondes)" Style="{StaticResource Label}"/>
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition/>
+                                                    <ColumnDefinition Width="8"/>
+                                                    <ColumnDefinition/>
+                                                </Grid.ColumnDefinitions>
+                                                <TextBox x:Name="ChampDebut" ToolTip="Début, en secondes"/>
+                                                <TextBox x:Name="ChampDuree" Grid.Column="2" ToolTip="Durée, en secondes"/>
+                                            </Grid>
+                                            <TextBlock Text="Début, puis durée. Vide : tout le fichier." Style="{StaticResource Muted}" Margin="0,4,0,0"/>
+                                        </StackPanel>
+
+                                        <TextBlock Text="Taille maximale (Mo, facultatif)" Style="{StaticResource Label}"/>
+                                        <TextBox x:Name="ChampTailleConv"/>
+                                        <TextBlock Text="Le résultat est compressé s'il dépasse cette taille." Style="{StaticResource Muted}" Margin="0,4,0,0"/>
+                                    </StackPanel>
+
+                                    <!-- Compresser -->
+                                    <StackPanel x:Name="PanneauCompresser" Visibility="Collapsed">
+                                        <TextBlock Text="Taille maximale" Style="{StaticResource Label}"/>
+                                        <DockPanel>
+                                            <TextBlock DockPanel.Dock="Right" Text="Mo" VerticalAlignment="Center" Margin="10,0,0,0"/>
+                                            <TextBox x:Name="ChampTaille" Text="10"/>
+                                        </DockPanel>
+                                        <WrapPanel Margin="0,8,0,0">
+                                            <Button Content="1 Mo" Tag="1" Style="{StaticResource SecondaryButton}" Padding="10,4" FontSize="12" Margin="0,0,6,6" Click="TailleRapide_Click"/>
+                                            <Button Content="5 Mo" Tag="5" Style="{StaticResource SecondaryButton}" Padding="10,4" FontSize="12" Margin="0,0,6,6" Click="TailleRapide_Click"/>
+                                            <Button Content="10 Mo" Tag="10" Style="{StaticResource SecondaryButton}" Padding="10,4" FontSize="12" Margin="0,0,6,6" Click="TailleRapide_Click"/>
+                                            <Button Content="25 Mo" Tag="25" Style="{StaticResource SecondaryButton}" Padding="10,4" FontSize="12" Margin="0,0,6,6" Click="TailleRapide_Click"/>
+                                        </WrapPanel>
+                                        <TextBlock Style="{StaticResource Muted}" Margin="0,6,0,0" LineHeight="18"
+                                                   Text="Photos : qualité, puis dimensions. Vidéos : MP4 calculé pour tomber juste. PDF : avec Rsolve Lab le texte reste sélectionnable. Word, PowerPoint : les photos du document sont allégées."/>
+                                    </StackPanel>
+
+                                    <!-- Nettoyer -->
+                                    <StackPanel x:Name="PanneauNettoyer" Visibility="Collapsed">
+                                        <TextBlock Text="Ce qui est retiré" Style="{StaticResource Label}"/>
+                                        <TextBlock Style="{StaticResource Muted}" LineHeight="18"
+                                                   Text="Position GPS, modèle du téléphone, date et heure de prise de vue, logiciel, auteur et entreprise des documents, auteurs des commentaires Word."/>
+                                        <TextBlock Text="Ce qui ne change pas" Style="{StaticResource Label}"/>
+                                        <TextBlock Style="{StaticResource Muted}" LineHeight="18"
+                                                   Text="L'image, le texte et le son. Les JPEG et PNG sont nettoyés sans aucune perte de qualité."/>
+                                    </StackPanel>
+
+                                    <!-- Filigrane -->
+                                    <StackPanel x:Name="PanneauFiligrane" Visibility="Collapsed">
+                                        <TextBlock Text="Texte du filigrane" Style="{StaticResource Label}"/>
+                                        <TextBox x:Name="ChampFiligrane" TextWrapping="Wrap"/>
+                                        <TextBlock Style="{StaticResource Muted}" Margin="0,6,0,0" LineHeight="18"
+                                                   Text="Pour une pièce d'identité, une fiche de paie, un avis d'imposition… Exemple : Copie pour l'agence immobilière, le 21/12/2026. Si le document fuite, il ne peut pas resservir ailleurs. Images et PDF."/>
+                                    </StackPanel>
+
+                                    <CheckBox x:Name="CaseNettoyer" Content="Retirer les métadonnées (GPS, appareil, auteur)" Margin="0,16,0,0" IsChecked="True"/>
+
+                                    <TextBlock Text="Où ranger le résultat" Style="{StaticResource Label}" Margin="0,18,0,6"/>
+                                    <Border Style="{StaticResource Segments}">
+                                        <UniformGrid Columns="2">
+                                            <RadioButton x:Name="DestACote" Content="À côté" GroupName="Dest" Style="{StaticResource SegmentButton}" IsChecked="True" Checked="Dest_Checked"
+                                                         ToolTip="Dans le même dossier que l'original (qui n'est jamais modifié)"/>
+                                            <RadioButton x:Name="DestDossier" Content="Dossier…" GroupName="Dest" Style="{StaticResource SegmentButton}" Checked="Dest_Checked"/>
+                                            <RadioButton x:Name="DestSamba" Content="Partage du lab" GroupName="Dest" Style="{StaticResource SegmentButton}" Checked="Dest_Checked"/>
+                                            <RadioButton x:Name="DestPaperless" Content="Paperless" GroupName="Dest" Style="{StaticResource SegmentButton}" Checked="Dest_Checked"/>
+                                        </UniformGrid>
+                                    </Border>
+                                    <TextBlock x:Name="TexteDestination" Style="{StaticResource Muted}" Margin="0,6,0,0" TextTrimming="CharacterEllipsis"
+                                               Text="L'original n'est jamais modifié."/>
+                                </StackPanel>
+                            </ScrollViewer>
+                        </DockPanel>
+                    </Border>
+                </Grid>
+
+                <!-- ================= Page Outils PDF ================= -->
+                <Grid x:Name="PagePdf" Visibility="Collapsed">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="20"/>
+                        <ColumnDefinition Width="350"/>
+                    </Grid.ColumnDefinitions>
+                    <DockPanel>
+                        <StackPanel DockPanel.Dock="Top">
+                            <TextBlock Text="Outils PDF" Style="{StaticResource PageTitle}"/>
+                            <TextBlock Text="Fusionner, garder certaines pages, découper, pivoter, protéger. Tout se fait sur ce PC." Style="{StaticResource Muted}" Margin="0,4,0,14"/>
+                            <Border BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="10" Background="{StaticResource SurfaceBrush}" Padding="14,9" Margin="0,0,0,10">
+                                <DockPanel>
+                                    <Button DockPanel.Dock="Right" Content="Vider la liste" Style="{StaticResource LinkButton}" VerticalAlignment="Center" Click="ViderPdf_Click"/>
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="&#xE898;" FontFamily="Segoe MDL2 Assets" Foreground="{StaticResource AccentBrush}" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                                        <TextBlock Text="Dépose des PDF ici ou" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                                        <Button Content="Choisir des PDF" Style="{StaticResource SecondaryButton}" Padding="12,5" Click="AjouterPdf_Click"/>
+                                    </StackPanel>
+                                </DockPanel>
+                            </Border>
+                        </StackPanel>
+                        <ScrollViewer VerticalScrollBarVisibility="Auto">
+                            <ItemsControl x:Name="ListePdfCtl" ItemTemplate="{StaticResource CarteOrdonnee}"/>
+                        </ScrollViewer>
+                    </DockPanel>
+                    <Border Grid.Column="2" Style="{StaticResource Card}" Padding="18,16" Margin="0">
+                        <ScrollViewer VerticalScrollBarVisibility="Auto">
+                            <StackPanel Margin="0,0,6,0">
+                                <TextBlock Text="Fusionner" Style="{StaticResource SectionTitle}"/>
+                                <TextBlock Text="Tous les PDF de la liste, dans cet ordre, en un seul." Style="{StaticResource Muted}" Margin="0,4,0,8"/>
+                                <Button Content="Fusionner les PDF" Style="{StaticResource SecondaryButton}" Click="PdfFusionner_Click"/>
+
+                                <TextBlock Text="Garder certaines pages" Style="{StaticResource SectionTitle}" Margin="0,20,0,0"/>
+                                <TextBlock Text="Exemple : 1-3, 5, 8- (8- : de la page 8 à la fin)" Style="{StaticResource Muted}" Margin="0,4,0,8"/>
+                                <TextBox x:Name="ChampPages"/>
+                                <Button Content="Extraire ces pages" Style="{StaticResource SecondaryButton}" Margin="0,8,0,0" Click="PdfExtraire_Click"/>
+
+                                <TextBlock Text="Une page par fichier" Style="{StaticResource SectionTitle}" Margin="0,20,0,0"/>
+                                <Button Content="Découper" Style="{StaticResource SecondaryButton}" Margin="0,8,0,0" Click="PdfDecouper_Click"/>
+
+                                <TextBlock Text="Pivoter toutes les pages" Style="{StaticResource SectionTitle}" Margin="0,20,0,0"/>
+                                <UniformGrid Columns="3" Margin="0,8,0,0">
+                                    <Button Content="↻ 90°" Tag="90" Style="{StaticResource SecondaryButton}" Margin="0,0,4,0" Click="PdfPivoter_Click"/>
+                                    <Button Content="↺ 90°" Tag="270" Style="{StaticResource SecondaryButton}" Margin="2,0,2,0" Click="PdfPivoter_Click"/>
+                                    <Button Content="180°" Tag="180" Style="{StaticResource SecondaryButton}" Margin="4,0,0,0" Click="PdfPivoter_Click"/>
+                                </UniformGrid>
+
+                                <TextBlock Text="Mot de passe" Style="{StaticResource SectionTitle}" Margin="0,20,0,0"/>
+                                <TextBlock Text="Protéger : chiffrement AES 256 bits. Retirer : il faut connaître le mot de passe." Style="{StaticResource Muted}" Margin="0,4,0,8"/>
+                                <PasswordBox x:Name="ChampMdpPdf"/>
+                                <UniformGrid Columns="2" Margin="0,8,0,0">
+                                    <Button Content="Protéger" Style="{StaticResource SecondaryButton}" Margin="0,0,4,0" Click="PdfProteger_Click"/>
+                                    <Button Content="Retirer" Style="{StaticResource SecondaryButton}" Margin="4,0,0,0" Click="PdfDeproteger_Click"/>
+                                </UniformGrid>
+
+                                <TextBlock x:Name="TextePdf" Style="{StaticResource Muted}" Margin="0,18,0,0"/>
+                                <Button x:Name="BoutonMontrerPdf" Content="Montrer le résultat" Style="{StaticResource LinkButton}" Margin="0,6,0,0" Visibility="Collapsed" Click="MontrerOutil_Click"/>
+                            </StackPanel>
+                        </ScrollViewer>
+                    </Border>
+                </Grid>
+
+                <!-- ================= Page Archives ================= -->
+                <Grid x:Name="PageArchives" Visibility="Collapsed">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="20"/>
+                        <ColumnDefinition Width="350"/>
+                    </Grid.ColumnDefinitions>
+                    <DockPanel>
+                        <StackPanel DockPanel.Dock="Top">
+                            <TextBlock Text="Archives" Style="{StaticResource PageTitle}"/>
+                            <TextBlock Text="Ouvrir un ZIP, RAR ou 7z, ou créer un ZIP (avec mot de passe si besoin)." Style="{StaticResource Muted}" Margin="0,4,0,14"/>
+                            <Border BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="10" Background="{StaticResource SurfaceBrush}" Padding="14,9" Margin="0,0,0,10">
+                                <DockPanel>
+                                    <Button DockPanel.Dock="Right" Content="Vider la liste" Style="{StaticResource LinkButton}" VerticalAlignment="Center" Click="ViderArchives_Click"/>
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="&#xE898;" FontFamily="Segoe MDL2 Assets" Foreground="{StaticResource AccentBrush}" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                                        <TextBlock Text="Dépose des archives, fichiers ou dossiers ici ou" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                                        <Button Content="Choisir" Style="{StaticResource SecondaryButton}" Padding="12,5" Click="AjouterArchives_Click"/>
+                                    </StackPanel>
+                                </DockPanel>
+                            </Border>
+                        </StackPanel>
+                        <ScrollViewer VerticalScrollBarVisibility="Auto">
+                            <ItemsControl x:Name="ListeArchivesCtl" ItemTemplate="{StaticResource CarteFichier}"/>
+                        </ScrollViewer>
+                    </DockPanel>
+                    <Border Grid.Column="2" Style="{StaticResource Card}" Padding="18,16" Margin="0">
+                        <StackPanel>
+                            <TextBlock Text="Extraire" Style="{StaticResource SectionTitle}"/>
+                            <TextBlock Text="Chaque archive de la liste dans son propre dossier, à côté d'elle." Style="{StaticResource Muted}" Margin="0,4,0,8"/>
+                            <TextBlock Text="Mot de passe (si l'archive en a un)" Style="{StaticResource Label}" Margin="0,4,0,6"/>
+                            <PasswordBox x:Name="ChampMdpExtraire"/>
+                            <Button Content="Extraire" Style="{StaticResource SecondaryButton}" Margin="0,10,0,0" Click="Extraire_Click"/>
+
+                            <TextBlock Text="Créer un ZIP" Style="{StaticResource SectionTitle}" Margin="0,24,0,0"/>
+                            <TextBlock Text="Tout ce qui est dans la liste, dans un seul ZIP." Style="{StaticResource Muted}" Margin="0,4,0,0"/>
+                            <TextBlock Text="Nom du ZIP" Style="{StaticResource Label}"/>
+                            <TextBox x:Name="ChampNomZip" Text="Archive"/>
+                            <TextBlock Text="Mot de passe (facultatif, AES 256 bits)" Style="{StaticResource Label}"/>
+                            <PasswordBox x:Name="ChampMdpZip"/>
+                            <Button Content="Créer le ZIP" Style="{StaticResource SecondaryButton}" Margin="0,10,0,0" Click="CreerZip_Click"/>
+                            <TextBlock Text="Un ZIP avec mot de passe s'ouvre avec 7-Zip (l'Explorateur de Windows ne sait pas lire ce chiffrement)." Style="{StaticResource Muted}" Margin="0,8,0,0"/>
+
+                            <TextBlock x:Name="TexteArchives" Style="{StaticResource Muted}" Margin="0,18,0,0"/>
+                            <Button x:Name="BoutonMontrerArchive" Content="Montrer le résultat" Style="{StaticResource LinkButton}" Margin="0,6,0,0" Visibility="Collapsed" Click="MontrerOutil_Click"/>
+                        </StackPanel>
+                    </Border>
+                </Grid>
+
+                <!-- ================= Page Dossier surveillé ================= -->
+                <ScrollViewer x:Name="PageSurveille" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
+                    <StackPanel MaxWidth="780" HorizontalAlignment="Left">
+                        <TextBlock Text="Dossier surveillé" Style="{StaticResource PageTitle}"/>
+                        <TextBlock Style="{StaticResource Muted}" Margin="0,4,0,16" LineHeight="18"
+                                   Text="Pose un fichier dans le dossier, il est traité tout seul. L'appli doit rester ouverte : en fermant la fenêtre, elle reste dans la zone de notification."/>
+                        <Border Style="{StaticResource Card}" Padding="18,14">
+                            <StackPanel>
+                                <CheckBox x:Name="CaseSurveille" Content="Surveiller le dossier" FontSize="14" Click="CaseSurveille_Click"/>
+                                <TextBlock x:Name="TexteSurveille" Style="{StaticResource Muted}" Margin="26,4,0,0"/>
+                                <TextBlock Text="Dossier" Style="{StaticResource Label}"/>
+                                <DockPanel>
+                                    <Button DockPanel.Dock="Right" Content="Ouvrir" Style="{StaticResource SecondaryButton}" Margin="8,0,0,0" Click="OuvrirSurveille_Click"/>
+                                    <Button DockPanel.Dock="Right" Content="Changer…" Style="{StaticResource SecondaryButton}" Margin="8,0,0,0" Click="ChangerSurveille_Click"/>
+                                    <TextBox x:Name="ChampDossierSurveille" IsReadOnly="True"/>
+                                </DockPanel>
+                                <CheckBox x:Name="CaseDemarrage" Content="Lancer avec Windows, discrètement (zone de notification)" Margin="0,14,0,0" Click="CaseDemarrage_Click"/>
+                            </StackPanel>
+                        </Border>
+                        <TextBlock Text="Ce qui est fait sur chaque fichier" Style="{StaticResource SectionTitle}" Margin="0,18,0,10"/>
+                        <ItemsControl x:Name="ListePrereglagesSurveille">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate DataType="{x:Type c:Prereglage}">
+                                    <RadioButton GroupName="PrSurveille" Style="{StaticResource CarteChoix}" Tag="{Binding}" Checked="PrereglageSurveille_Checked" Loaded="PrereglageSurveille_Loaded">
+                                        <StackPanel>
+                                            <TextBlock Text="{Binding Nom}" FontWeight="SemiBold"/>
+                                            <TextBlock Text="{Binding Description}" Style="{StaticResource Muted}" Margin="0,2,0,0"/>
+                                        </StackPanel>
+                                    </RadioButton>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <TextBlock Style="{StaticResource Muted}" Margin="0,10,0,0" LineHeight="18"
+                                   Text="Les résultats vont dans « Convertis ». Les originaux sont rangés dans « Originaux », jamais supprimés. Ce qui ne va pas avec le préréglage part dans « Non convertis »."/>
+                    </StackPanel>
+                </ScrollViewer>
+
+                <!-- ================= Page Historique ================= -->
+                <DockPanel x:Name="PageHistorique" Visibility="Collapsed">
+                    <DockPanel DockPanel.Dock="Top" Margin="0,0,0,14">
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                            <CheckBox x:Name="CaseHistorique" Content="Garder un historique" Margin="0,0,16,0" VerticalAlignment="Center" Click="CaseHistorique_Click"/>
+                            <Button Content="Effacer l'historique" Style="{StaticResource SecondaryButton}" Click="EffacerHistorique_Click"/>
+                        </StackPanel>
+                        <StackPanel>
+                            <TextBlock Text="Historique" Style="{StaticResource PageTitle}"/>
+                            <TextBlock Text="Gardé sur ce PC uniquement." Style="{StaticResource Muted}" Margin="0,4,0,0"/>
+                        </StackPanel>
+                    </DockPanel>
+                    <Grid>
+                        <TextBlock x:Name="HistoriqueVide" Text="Rien pour l'instant." Style="{StaticResource Muted}" Margin="0,10,0,0"/>
+                        <ScrollViewer VerticalScrollBarVisibility="Auto">
+                            <ItemsControl x:Name="ListeHistoriqueCtl">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate DataType="{x:Type c:EntreeHistorique}">
+                                        <Border Style="{StaticResource Card}" Padding="14,9" Margin="0,0,0,5">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="125"/>
+                                                    <ColumnDefinition Width="*"/>
+                                                    <ColumnDefinition Width="170"/>
+                                                    <ColumnDefinition Width="150"/>
+                                                    <ColumnDefinition Width="70"/>
+                                                </Grid.ColumnDefinitions>
+                                                <TextBlock Text="{Binding DateTexte}" Style="{StaticResource Muted}" VerticalAlignment="Center"/>
+                                                <StackPanel Grid.Column="1" Margin="0,0,10,0">
+                                                    <TextBlock Text="{Binding Nom}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                                                    <TextBlock Text="{Binding Action}" Style="{StaticResource Muted}"/>
+                                                </StackPanel>
+                                                <TextBlock Grid.Column="2" Text="{Binding Ou}" Style="{StaticResource Muted}" VerticalAlignment="Center"/>
+                                                <TextBlock Grid.Column="3" Text="{Binding Tailles}" Style="{StaticResource Muted}" VerticalAlignment="Center"/>
+                                                <Button Grid.Column="4" Content="Montrer" Style="{StaticResource LinkButton}" VerticalAlignment="Center" HorizontalAlignment="Right"
+                                                        Tag="{Binding Chemin}" Click="MontrerHistorique_Click"
+                                                        Visibility="{Binding Ouvrable, Converter={StaticResource BoolToVis}}"/>
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ScrollViewer>
+                    </Grid>
+                </DockPanel>
+
+                <!-- ================= Page Réglages ================= -->
+                <ScrollViewer x:Name="PageReglages" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
+                    <StackPanel MaxWidth="780" HorizontalAlignment="Left" Margin="0,0,8,0">
+                        <TextBlock Text="Réglages" Style="{StaticResource PageTitle}" Margin="0,0,0,16"/>
+
+                        <Border Style="{StaticResource Card}" Padding="18,14" Margin="0,0,0,12">
+                            <StackPanel>
+                                <TextBlock Text="Rsolve Lab" Style="{StaticResource SectionTitle}"/>
+                                <TextBlock Style="{StaticResource Muted}" Margin="0,4,0,0" LineHeight="18"
+                                           Text="Le serveur de conversion de ton homelab : bureautique sans Office, livres numériques, PDF compressés en gardant le texte. Les fichiers ne partent qu'à une adresse privée (réseau local ou Tailscale), jamais vers Internet."/>
+                                <TextBlock Text="Adresse du serveur" Style="{StaticResource Label}"/>
+                                <TextBox x:Name="ChampLabAdresse"/>
+                                <TextBlock Text="Exemple : http://192.168.1.50:8790 ou http://100.x.x.x:8790 (Tailscale)" Style="{StaticResource Muted}" Margin="0,4,0,0"/>
+                                <TextBlock Text="Clé API" Style="{StaticResource Label}"/>
+                                <PasswordBox x:Name="ChampLabCle"/>
+                                <TextBlock Text="La valeur RSOLVE_CLE du fichier .env du serveur. Gardée chiffrée sur ce PC." Style="{StaticResource Muted}" Margin="0,4,0,0"/>
+                                <TextBlock Text="Où faire les conversions" Style="{StaticResource Label}"/>
+                                <Border Style="{StaticResource Segments}" HorizontalAlignment="Left">
+                                    <StackPanel Orientation="Horizontal">
+                                        <RadioButton x:Name="ModePc" Checked="Mode_Checked" Content="PC d'abord" GroupName="Mode" Style="{StaticResource SegmentButton}"
+                                                     ToolTip="Le lab sert seulement pour ce que le PC ne sait pas faire"/>
+                                        <RadioButton x:Name="ModeLab" Checked="Mode_Checked" Content="Lab d'abord" GroupName="Mode" Style="{StaticResource SegmentButton}"
+                                                     ToolTip="Le lab fait tout ce qu'il sait faire, le PC le reste"/>
+                                        <RadioButton x:Name="ModePcSeul" Checked="Mode_Checked" Content="PC uniquement" GroupName="Mode" Style="{StaticResource SegmentButton}"
+                                                     ToolTip="Rien ne quitte ce PC"/>
+                                    </StackPanel>
+                                </Border>
+                                <StackPanel Orientation="Horizontal" Margin="0,14,0,0">
+                                    <Button Content="Enregistrer et tester" Style="{StaticResource PrimaryButton}" Padding="14,7" Click="EnregistrerLab_Click"/>
+                                    <TextBlock x:Name="TexteLabTest" Style="{StaticResource Muted}" VerticalAlignment="Center" Margin="14,0,0,0" MaxWidth="440"/>
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+
+                        <Border Style="{StaticResource Card}" Padding="18,14" Margin="0,0,0,12">
+                            <StackPanel>
+                                <TextBlock Text="Partage du lab (Samba)" Style="{StaticResource SectionTitle}"/>
+                                <TextBlock Text="Dossier réseau où ranger les résultats avec « Partage du lab »." Style="{StaticResource Muted}" Margin="0,4,0,0"/>
+                                <TextBlock Text="Dossier" Style="{StaticResource Label}"/>
+                                <DockPanel>
+                                    <Button DockPanel.Dock="Right" Content="Parcourir…" Style="{StaticResource SecondaryButton}" Margin="8,0,0,0" Click="ParcourirSamba_Click"/>
+                                    <TextBox x:Name="ChampSamba"/>
+                                </DockPanel>
+                                <TextBlock Text="Exemple : \\rsolve-lab\partage\Convertis" Style="{StaticResource Muted}" Margin="0,4,0,0"/>
+                                <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
+                                    <Button Content="Enregistrer et tester" Style="{StaticResource SecondaryButton}" Click="EnregistrerSamba_Click"/>
+                                    <TextBlock x:Name="TexteSamba" Style="{StaticResource Muted}" VerticalAlignment="Center" Margin="14,0,0,0" MaxWidth="440"/>
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+
+                        <Border Style="{StaticResource Card}" Padding="18,14" Margin="0,0,0,12">
+                            <StackPanel>
+                                <TextBlock Text="Paperless-ngx" Style="{StaticResource SectionTitle}"/>
+                                <TextBlock Text="Pour envoyer les scans et documents à archiver directement dans Paperless." Style="{StaticResource Muted}" Margin="0,4,0,0"/>
+                                <TextBlock Text="Adresse" Style="{StaticResource Label}"/>
+                                <TextBox x:Name="ChampPaperless"/>
+                                <TextBlock Text="Exemple : http://192.168.20.30:8000" Style="{StaticResource Muted}" Margin="0,4,0,0"/>
+                                <TextBlock Text="Jeton d'API" Style="{StaticResource Label}"/>
+                                <PasswordBox x:Name="ChampPaperlessJeton"/>
+                                <TextBlock Text="Dans Paperless : ton profil, puis « Jeton d'authentification »." Style="{StaticResource Muted}" Margin="0,4,0,0"/>
+                                <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
+                                    <Button Content="Enregistrer et tester" Style="{StaticResource SecondaryButton}" Click="EnregistrerPaperless_Click"/>
+                                    <TextBlock x:Name="TextePaperless" Style="{StaticResource Muted}" VerticalAlignment="Center" Margin="14,0,0,0" MaxWidth="440"/>
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+
+                        <Border Style="{StaticResource Card}" Padding="18,14" Margin="0,0,0,12">
+                            <StackPanel>
+                                <TextBlock Text="Sur ce PC" Style="{StaticResource SectionTitle}"/>
+                                <TextBlock x:Name="TexteMoteurs" Style="{StaticResource Muted}" Margin="0,6,0,0" LineHeight="19"/>
+                                <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
+                                    <Button x:Name="BoutonFfmpeg" Content="Installer ffmpeg (vidéo et son)" Style="{StaticResource SecondaryButton}" Click="Ffmpeg_Click"/>
+                                    <ProgressBar x:Name="BarreFfmpeg" Width="160" Margin="14,0,0,0" Maximum="100" Visibility="Collapsed" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+
+                        <Border Style="{StaticResource Card}" Padding="18,14" Margin="0,0,0,12">
+                            <StackPanel>
+                                <TextBlock Text="Confidentialité" Style="{StaticResource SectionTitle}"/>
+                                <CheckBox x:Name="CaseNettoyerDefaut" Content="Retirer les métadonnées par défaut" Margin="0,10,0,0" Click="CaseNettoyerDefaut_Click"/>
+                                <TextBlock Style="{StaticResource Muted}" Margin="0,8,0,0" LineHeight="18"
+                                           Text="Aucune télémétrie. Les fichiers temporaires sont effacés après chaque conversion. Rien n'est envoyé ailleurs que vers ton lab."/>
+                            </StackPanel>
+                        </Border>
+
+                        <Border Style="{StaticResource Card}" Padding="18,14" Margin="0,0,0,12">
+                            <StackPanel>
+                                <TextBlock Text="À propos" Style="{StaticResource SectionTitle}"/>
+                                <TextBlock x:Name="TexteVersion" Style="{StaticResource Muted}" Margin="0,4,0,0"/>
+                                <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
+                                    <Button Content="Vérifier les mises à jour" Style="{StaticResource SecondaryButton}" Click="VerifierMaj_Click"/>
+                                    <Button Content="Dossier de l'appli" Style="{StaticResource SecondaryButton}" Margin="8,0,0,0" Click="DossierAppli_Click"/>
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+            </Grid>
+        </Grid>
+    </Grid>
+</Window>

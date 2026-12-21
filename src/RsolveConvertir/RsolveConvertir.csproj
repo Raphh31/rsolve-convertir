@@ -1,0 +1,72 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net48</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <AssemblyName>RsolveConvertir</AssemblyName>
+    <RootNamespace>RsolveConvertir</RootNamespace>
+    <ApplicationIcon>Assets\rsolve.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <StartupObject>RsolveConvertir.Program</StartupObject>
+    <!-- 64 bits uniquement : le moteur d'images (Magick.NET) est embarqué en version x64 -->
+    <PlatformTarget>x64</PlatformTarget>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>false</SelfContained>
+    <Prefer32Bit>false</Prefer32Bit>
+    <Version>1.0.0</Version>
+    <Product>Rsolve Convertir</Product>
+    <AssemblyTitle>Rsolve Convertir</AssemblyTitle>
+    <Description>Rsolve Convertir, conversion de fichiers en local et sur Rsolve Lab</Description>
+    <Company>Rsolve</Company>
+    <Authors>Rsolve</Authors>
+    <Copyright>© 2026 Rsolve</Copyright>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <MagickVersion>15.1.2</MagickVersion>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Reference Include="Microsoft.CSharp" />
+    <Reference Include="System.Net.Http" />
+    <Reference Include="System.IO.Compression" />
+    <Reference Include="System.IO.Compression.FileSystem" />
+    <Reference Include="System.Security" />
+    <Reference Include="System.Web.Extensions" />
+    <Reference Include="System.Windows.Forms" />
+    <Reference Include="System.Drawing" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Resource Include="Assets\logo.png" />
+    <Resource Include="Assets\rsolve.ico" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
+    <PackageReference Include="Magick.NET-Q8-x64" Version="$(MagickVersion)" />
+    <!-- PDFsharp 6.2.x : dernière version sous licence MIT -->
+    <PackageReference Include="PDFsharp" Version="6.2.4" />
+    <PackageReference Include="SharpCompress" Version="0.50.12" />
+    <PackageReference Include="SharpZipLib" Version="1.4.2" />
+    <PackageReference Include="Microsoft.Windows.SDK.Contracts" Version="10.0.19041.1" />
+  </ItemGroup>
+
+  <!--
+    Un seul .exe : les DLL des paquets sont rangées dans l'exe comme ressources,
+    puis chargées en mémoire au démarrage (voir Infra/Embarque.cs).
+  -->
+  <Target Name="RsolveEmbarquerDll" AfterTargets="ResolveAssemblyReferences">
+    <ItemGroup>
+      <EmbeddedResource Include="@(ReferenceCopyLocalPaths)"
+                        Condition="'%(ReferenceCopyLocalPaths.Extension)' == '.dll' And '%(ReferenceCopyLocalPaths.DestinationSubDirectory)' == ''">
+        <LogicalName>rsolve.lib.%(ReferenceCopyLocalPaths.Filename)%(ReferenceCopyLocalPaths.Extension)</LogicalName>
+      </EmbeddedResource>
+    </ItemGroup>
+    <Message Importance="high" Text="Embarqué : %(ReferenceCopyLocalPaths.Filename)%(ReferenceCopyLocalPaths.Extension)"
+             Condition="'%(ReferenceCopyLocalPaths.Extension)' == '.dll' And '%(ReferenceCopyLocalPaths.DestinationSubDirectory)' == ''" />
+  </Target>
+
+</Project>
