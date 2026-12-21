@@ -44,7 +44,7 @@ namespace RsolveConvertir.Views
             FontSize = 13;
             try { Icon = new BitmapImage(new Uri("pack://application:,,,/Assets/rsolve.ico")); } catch { }
 
-            var racine = new DockPanel();
+            var racine = new DockPanel { Background = Res("BgBrush") };
             var barre = new Border
             {
                 Background = Res("SurfaceBrush"),
@@ -73,24 +73,25 @@ namespace RsolveConvertir.Views
             gauche.Children.Add(_precedente);
             gauche.Children.Add(_numero);
             gauche.Children.Add(_suivante);
-            gauche.Children.Add(new TextBlock
-            {
-                Text = "Dessine un rectangle sur ce qu'il faut cacher. Clic sur un rectangle pour le retirer.",
-                Style = (Style)Application.Current.FindResource("Muted"),
-                VerticalAlignment = VerticalAlignment.Center,
-                Margin = new Thickness(16, 0, 0, 0),
-                TextWrapping = TextWrapping.NoWrap,
-            });
             ligne.Children.Add(gauche);
             barre.Child = ligne;
             racine.Children.Add(barre);
+            var aide = new TextBlock
+            {
+                Text = "Dessine un rectangle sur ce qu'il faut cacher. Clic sur un rectangle pour le retirer.",
+                Style = (Style)Application.Current.FindResource("Muted"),
+                HorizontalAlignment = HorizontalAlignment.Center,
+                Margin = new Thickness(24, 14, 24, 0),
+            };
+            DockPanel.SetDock(aide, Dock.Top);
+            racine.Children.Add(aide);
 
             _surface.Children.Add(_image);
             _surface.Children.Add(_calque);
             var cadre = new Border
             {
                 Child = new Viewbox { Child = _surface, Stretch = Stretch.Uniform },
-                Margin = new Thickness(24),
+                Margin = new Thickness(24, 12, 24, 24),
                 Effect = new System.Windows.Media.Effects.DropShadowEffect { BlurRadius = 18, ShadowDepth = 0, Opacity = 0.45 },
             };
             racine.Children.Add(cadre);

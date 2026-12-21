@@ -273,7 +273,7 @@ namespace RsolveConvertir
                     ? (Lab.Instance.Joignable && Lab.Instance.OcrDisponible
                         ? "Sur Rsolve Lab : le PDF garde son apparence, et on peut y chercher et copier le texte."
                         : "Le PDF cherchable se fait sur Rsolve Lab, qui n'est pas joignable pour l'instant (Réglages).")
-                    : "Sur ce PC, avec la reconnaissance de texte de Windows" + (Local.Ocr.Langue.Length > 0 ? " (" + Local.Ocr.Langue + ")" : "") + ". Images et PDF.";
+                    : "Sur ce PC, avec la reconnaissance de texte de Windows." + (Local.Ocr.Langue.Length > 0 ? " Langue : " + Local.Ocr.Langue + "." : "") + " Images et PDF.";
             MettreAJourBouton();
         }
 
