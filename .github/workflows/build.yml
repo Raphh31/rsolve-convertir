@@ -45,6 +45,20 @@ jobs:
           if ($p.ExitCode -ne 0) { Write-Error "L'exe seul ne fonctionne pas (code $($p.ExitCode))"; exit 1 }
           "Taille de l'exe : {0:N1} Mo" -f ((Get-Item dist/RsolveConvertir.exe).Length / 1MB)
 
+      - name: Captures d'écran de l'interface
+        shell: pwsh
+        run: |
+          $dir = Join-Path $PWD 'captures'
+          $p = Start-Process -FilePath (Resolve-Path dist/RsolveConvertir.exe) -ArgumentList '--capture', "`"$dir`"" -Wait -PassThru
+          Get-Content (Join-Path $dir 'resultat.txt') -ErrorAction SilentlyContinue
+          Remove-Item -Recurse -Force (Join-Path $dir 'exemples') -ErrorAction SilentlyContinue
+          if ($p.ExitCode -ne 0) { Write-Error "L'interface ne s'ouvre pas (code $($p.ExitCode))"; exit 1 }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: captures
+          path: captures/
+
       - name: Préparer les fichiers
         shell: pwsh
         run: |

@@ -77,6 +77,13 @@ namespace RsolveConvertir
             };
         }
 
+        // Pour les captures d'écran automatiques (vérification de l'interface)
+        internal ListeFichiers FichiersCapture => _fichiers;
+        internal ListeFichiers PdfsCapture => _pdfs;
+        internal ListeFichiers ArchivesCapture => _archives;
+        internal void AjouterCapture(IEnumerable<string> chemins) => AjouterFichiers(chemins);
+        internal void FormatsCapture() => MettreAJourFormats();
+
         // ================================================================ navigation
 
         void Nav_Checked(object sender, RoutedEventArgs e)

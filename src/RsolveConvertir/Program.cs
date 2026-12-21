@@ -9,6 +9,7 @@ namespace RsolveConvertir
     public static class Program
     {
         public static bool DemarrageDiscret;
+        public static string DossierCapture;
         static Mutex _instance;
 
         [STAThread]
@@ -34,6 +35,8 @@ namespace RsolveConvertir
             }
 
             DemarrageDiscret = args.Any(a => string.Equals(a, "--discret", StringComparison.OrdinalIgnoreCase));
+            var iCapture = Array.IndexOf(args, "--capture");
+            if (iCapture >= 0 && iCapture + 1 < args.Length) DossierCapture = args[iCapture + 1];
             Preparer();
 
             var app = new App();

@@ -19,6 +19,12 @@ namespace RsolveConvertir
             try { Aiguillage.Detecter(); }
             catch (Exception ex) { Journal.Erreur("Détection des moteurs", ex); }
 
+            if (Program.DossierCapture != null)
+            {
+                Views.Capture.Demarrer(this, Program.DossierCapture);
+                return;
+            }
+
             var fenetre = new MainWindow();
             MainWindow = fenetre;
             if (DossierSurveille.ActifAuDemarrage)
