@@ -284,21 +284,27 @@ namespace RsolveConvertir
                 MettreAJourBouton();
                 return;
             }
+            // Un fichier déjà dans le format choisi est simplement laissé tel quel (lot JPG + PNG → JPG, par exemple)
             List<string> communs = null;
             foreach (var e in exts)
             {
                 var s = Aiguillage.SortiesPossibles(e);
-                communs = communs == null ? s : communs.Where(s.Contains).ToList();
+                var avecOrigine = new HashSet<string>(s) { e };
+                communs = communs == null ? s.Concat(new[] { e }).Distinct().ToList() : communs.Where(avecOrigine.Contains).ToList();
             }
-            var choix = (communs ?? new List<string>())
-                .Select(v => new ChoixFormat { Ext = v, ViaLab = exts.Any(e => Aiguillage.OuConvertir(e, v) == Lieu.Lab) })
+            if (exts.Count == 1) communs.Remove(exts[0]);
+            communs = communs.Where(v => exts.Any(e => e != v)).ToList();
+            var ordre = Aiguillage.SortiesPossibles(exts[0]);
+            var choix = communs
+                .OrderBy(v => ordre.IndexOf(v) < 0 ? 999 : ordre.IndexOf(v))
+                .Select(v => new ChoixFormat { Ext = v, ViaLab = exts.Any(e => e != v && Aiguillage.OuConvertir(e, v) == Lieu.Lab) })
                 .ToList();
             ListeFormats.ItemsSource = choix;
             var garder = choix.FirstOrDefault(c => c.Ext == precedent);
             if (garder != null) ListeFormats.SelectedItem = garder;
 
             var labUtile = !Lab.Instance.Joignable && familles.Any(f => f == Famille.Texte || f == Famille.Tableur || f == Famille.Presentation
-                                                                        || f == Famille.Balisage || f == Famille.Livre || f == Famille.Pdf);
+                                                                        || f == Famille.Balisage || f == Famille.Livre);
             if (choix.Count == 0)
                 AideFormats.Text = labUtile
                     ? "Ces fichiers ont besoin de Rsolve Lab (bureautique, livres, pages web). Configure-le dans Réglages."
@@ -499,6 +505,20 @@ namespace RsolveConvertir
                         ko++;
                         continue;
                     }
+                    var df = d;
+                    if (d.Action == TypeAction.Convertir && f.Ext == Formats.Normaliser(d.Vers))
+                    {
+                        if (!(d.TailleMaxMo > 0))
+                        {
+                            f.Etat = EtatFichier.Termine;
+                            f.Message = "Déjà en " + Formats.Libelle(d.Vers) + ", rien à faire";
+                            ok++;
+                            continue;
+                        }
+                        // Déjà au bon format mais taille maximale demandée : on compresse seulement
+                        df = d.Copie();
+                        df.Action = TypeAction.Compresser;
+                    }
                     TexteStatut.Text = "Fichier " + (i + 1) + " sur " + liste.Count;
                     f.Etat = EtatFichier.EnCours;
                     f.Message = "En cours";
@@ -506,7 +526,7 @@ namespace RsolveConvertir
                     Action<string> etape = s => Dispatcher.BeginInvoke(new Action(() => { if (f.EnCours) f.Message = s; }));
                     try
                     {
-                        var r = await Task.Run(() => Aiguillage.Traiter(f.Chemin, d, progression, etape, jeton));
+                        var r = await Task.Run(() => Aiguillage.Traiter(f.Chemin, df, progression, etape, jeton));
                         f.Etat = EtatFichier.Termine;
                         f.Message = Resume(r);
                         f.Resultat = r.Chemin == f.Chemin ? "" : r.Chemin;

@@ -202,7 +202,7 @@
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="20"/>
-                        <ColumnDefinition Width="350"/>
+                        <ColumnDefinition Width="370"/>
                     </Grid.ColumnDefinitions>
                     <Grid>
                         <Grid.RowDefinitions>
@@ -298,10 +298,10 @@
                                             <TextBlock Text="Qualité" Style="{StaticResource Label}"/>
                                             <Border Style="{StaticResource Segments}">
                                                 <UniformGrid Columns="4">
-                                                    <RadioButton x:Name="Q95" Content="Max" GroupName="Qualite" Style="{StaticResource SegmentButton}" Padding="4,6"/>
-                                                    <RadioButton x:Name="Q85" Content="Haute" GroupName="Qualite" Style="{StaticResource SegmentButton}" IsChecked="True"/>
-                                                    <RadioButton x:Name="Q70" Content="Moyenne" GroupName="Qualite" Style="{StaticResource SegmentButton}"/>
-                                                    <RadioButton x:Name="Q55" Content="Légère" GroupName="Qualite" Style="{StaticResource SegmentButton}"/>
+                                                    <RadioButton x:Name="Q95" Padding="4,6" Content="Max" GroupName="Qualite" Style="{StaticResource SegmentButton}"/>
+                                                    <RadioButton x:Name="Q85" Padding="4,6" Content="Haute" GroupName="Qualite" Style="{StaticResource SegmentButton}" IsChecked="True"/>
+                                                    <RadioButton x:Name="Q70" Padding="4,6" Content="Moyenne" GroupName="Qualite" Style="{StaticResource SegmentButton}"/>
+                                                    <RadioButton x:Name="Q55" Padding="4,6" Content="Légère" GroupName="Qualite" Style="{StaticResource SegmentButton}"/>
                                                 </UniformGrid>
                                             </Border>
                                             <TextBlock Text="Largeur maximale (pixels)" Style="{StaticResource Label}"/>
@@ -388,7 +388,7 @@
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="20"/>
-                        <ColumnDefinition Width="350"/>
+                        <ColumnDefinition Width="370"/>
                     </Grid.ColumnDefinitions>
                     <DockPanel>
                         <StackPanel DockPanel.Dock="Top">
@@ -451,7 +451,7 @@
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="20"/>
-                        <ColumnDefinition Width="350"/>
+                        <ColumnDefinition Width="370"/>
                     </Grid.ColumnDefinitions>
                     <DockPanel>
                         <StackPanel DockPanel.Dock="Top">

@@ -10,13 +10,14 @@ namespace RsolveConvertir.Core
 {
     public class EntreeHistorique
     {
-        public DateTime Date;
-        public string Nom = "";
-        public string Action = "";
-        public string Ou = "";
-        public long Avant;
-        public long Apres;
-        public string Chemin = "";
+        // Propriétés (et non champs) : l'interface s'y lie
+        public DateTime Date { get; set; }
+        public string Nom { get; set; } = "";
+        public string Action { get; set; } = "";
+        public string Ou { get; set; } = "";
+        public long Avant { get; set; }
+        public long Apres { get; set; }
+        public string Chemin { get; set; } = "";
 
         public string DateTexte => Date.ToString("dd/MM/yyyy HH:mm");
         public string Tailles => Format.Taille(Avant) + " → " + Format.Taille(Apres);

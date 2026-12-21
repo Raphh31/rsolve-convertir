@@ -6,11 +6,12 @@ namespace RsolveConvertir.Core
 {
     public class Prereglage
     {
-        public string Nom = "";
-        public string Description = "";
-        public Func<Famille, bool> Accepte = _ => true;
-        public Demande Demande = new Demande();
-        public bool UnSeulPdf;
+        // Propriétés (et non champs) : l'interface s'y lie
+        public string Nom { get; set; } = "";
+        public string Description { get; set; } = "";
+        public Func<Famille, bool> Accepte { get; set; } = _ => true;
+        public Demande Demande { get; set; } = new Demande();
+        public bool UnSeulPdf { get; set; }
 
         public override string ToString() => Nom;
     }
