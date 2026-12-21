@@ -61,7 +61,7 @@ namespace RsolveConvertir.Core
                 try
                 {
                     if (!File.Exists(Fichier)) return res;
-                    foreach (var l in File.ReadAllLines(Fichier, Encoding.UTF8).Reverse().Take(max))
+                    foreach (var l in Enumerable.Reverse(File.ReadAllLines(Fichier, Encoding.UTF8)).Take(max))
                     {
                         var c = l.Split('\t');
                         if (c.Length < 7) continue;
