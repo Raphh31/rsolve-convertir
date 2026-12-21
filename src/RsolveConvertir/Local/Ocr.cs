@@ -22,16 +22,39 @@ namespace RsolveConvertir.Local
             catch { return null; }
         }
 
-        public static bool Disponible => Pdf.RenduDisponible && Moteur() != null;
+        static bool? _disponible;
+        static string _langue = "";
+        static readonly object Verrou = new object();
 
-        public static string Langue
+        /// <summary>
+        /// Détection faite une fois, sur un fil à part : les objets Windows (WinRT) créés sur le fil de l'interface
+        /// faisaient planter l'appli à la fermeture.
+        /// </summary>
+        static void Detecter()
         {
-            get
+            lock (Verrou)
             {
-                try { return Moteur()?.RecognizerLanguage?.DisplayName ?? ""; }
-                catch { return ""; }
+                if (_disponible.HasValue) return;
+                var fil = new System.Threading.Thread(() =>
+                {
+                    try
+                    {
+                        var m = Moteur();
+                        _langue = m?.RecognizerLanguage?.DisplayName ?? "";
+                        _disponible = m != null && Pdf.RenduDisponible;
+                    }
+                    catch { _disponible = false; }
+                }) { IsBackground = true };
+                fil.SetApartmentState(System.Threading.ApartmentState.MTA);
+                fil.Start();
+                fil.Join(10000);
+                if (!_disponible.HasValue) _disponible = false;
             }
         }
+
+        public static bool Disponible { get { Detecter(); return _disponible == true; } }
+
+        public static string Langue { get { Detecter(); return _langue; } }
 
         public static string Extraire(string src, string tmp, IProgress<double> progression)
         {
