@@ -71,13 +71,18 @@ namespace RsolveConvertir.Views
                 w.ActionFiligrane.IsChecked = true;
                 await Task.Delay(300);
                 Prendre(w, dossier, "3-filigrane.png");
-                w.ActionOcr.IsChecked = true;
-                await Task.Delay(300);
-                Prendre(w, dossier, "3b-ocr.png");
+                var options = Environment.GetEnvironmentVariable("RSOLVE_CAPTURE") ?? "";
+                if (!options.Contains("sans-ocr"))
+                {
+                    w.ActionOcr.IsChecked = true;
+                    await Task.Delay(300);
+                    Prendre(w, dossier, "3b-ocr.png");
+                }
                 w.ActionCaviarder.IsChecked = true;
                 await Task.Delay(300);
                 Prendre(w, dossier, "3c-caviarder.png");
 
+                if (!options.Contains("sans-fenetre")) {
                 var apercu = Path.Combine(dossier, "apercu");
                 Directory.CreateDirectory(apercu);
                 // Comme dans l'appli : le moteur PDF de Windows est appelé hors du fil de l'interface
@@ -89,6 +94,7 @@ namespace RsolveConvertir.Views
                 await Task.Delay(800);
                 Prendre(cav, dossier, "3d-fenetre-caviardage.png");
                 cav.Close();
+                }
                 w.ActionConvertir.IsChecked = true;
 
                 w.FichiersCapture.Clear();

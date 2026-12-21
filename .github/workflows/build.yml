@@ -49,6 +49,12 @@ jobs:
         shell: pwsh
         run: |
           $dir = Join-Path $PWD 'captures'
+          foreach ($v in @('sans-ocr', 'sans-fenetre', 'sans-ocr sans-fenetre')) {
+            $env:RSOLVE_CAPTURE = $v
+            $t = Start-Process -FilePath (Resolve-Path dist/RsolveConvertir.exe) -ArgumentList '--capture', "`"$dir-test`"" -Wait -PassThru
+            "Essai [$v] : code $($t.ExitCode)"
+          }
+          $env:RSOLVE_CAPTURE = ''
           $p = Start-Process -FilePath (Resolve-Path dist/RsolveConvertir.exe) -ArgumentList '--capture', "`"$dir`"" -Wait -PassThru
           Get-Content (Join-Path $dir 'resultat.txt') -ErrorAction SilentlyContinue
           Remove-Item -Recurse -Force (Join-Path $dir 'exemples'), (Join-Path $dir 'apercu') -ErrorAction SilentlyContinue
