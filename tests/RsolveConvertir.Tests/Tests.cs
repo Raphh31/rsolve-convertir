@@ -49,6 +49,18 @@ namespace RsolveConvertir.Tests
         [STAThread]
         public static int Main()
         {
+            // Une seule version de chaque bibliothèque à côté de l'exe : on la donne quelle que soit la version demandée
+            AppDomain.CurrentDomain.AssemblyResolve += (s, e) =>
+            {
+                var nom = new System.Reflection.AssemblyName(e.Name).Name;
+                var f = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, nom + ".dll");
+                return File.Exists(f) ? System.Reflection.Assembly.LoadFrom(f) : null;
+            };
+            return Lancer();
+        }
+
+        static int Lancer()
+        {
             Console.OutputEncoding = Encoding.UTF8;
             _dossier = Path.Combine(Path.GetTempPath(), "rsolve-tests-" + Guid.NewGuid().ToString("N").Substring(0, 8));
             Directory.CreateDirectory(_dossier);
@@ -169,6 +181,7 @@ namespace RsolveConvertir.Tests
                     p.SetValue(ExifTag.Orientation, (ushort)6);
                     p.SetValue(ExifTag.GPSLatitudeRef, "N");
                     img.SetProfile(p);
+                    img.Orientation = Orientation.RightTop; // = EXIF 6, réécrit par le moteur à l'enregistrement
                 }
                 img.Quality = 92;
                 img.Write(chemin);

@@ -70,7 +70,7 @@ namespace RsolveConvertir.Local
                     if (sommes == null) throw new ErreurRsolve("Empreinte de ffmpeg introuvable : téléchargement annulé par sécurité.");
                     var lienSommes = Json.Str(sommes, "browser_download_url");
                     if (!lienZip.StartsWith(prefixe, StringComparison.OrdinalIgnoreCase) || !lienSommes.StartsWith(prefixe, StringComparison.OrdinalIgnoreCase))
-                        throw new ErreurRsolve("Adresse de téléchargement inattendue : téléchargement annulé.");
+                        throw new ErreurRsolve("Adresse de téléchargement inattendue (" + lienZip + ") : téléchargement annulé.");
 
                     var attendu = http.GetStringAsync(lienSommes).GetAwaiter().GetResult()
                         .Split('\n').Select(l => l.Trim()).Where(l => l.EndsWith(choisi, StringComparison.Ordinal))

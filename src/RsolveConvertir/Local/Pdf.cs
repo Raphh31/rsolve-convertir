@@ -19,7 +19,19 @@ namespace RsolveConvertir.Local
     /// </summary>
     public static class Pdf
     {
-        public static bool RenduDisponible => Environment.OSVersion.Version.Major >= 10;
+        /// <summary>Windows 10 ou 11 (lu dans le registre : la version donnée par .NET dépend du manifeste de l'exe).</summary>
+        public static bool RenduDisponible
+        {
+            get
+            {
+                try
+                {
+                    using (var k = Microsoft.Win32.Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Microsoft\Windows NT\CurrentVersion"))
+                        return k?.GetValue("CurrentMajorVersionNumber") is int v && v >= 10;
+                }
+                catch { return Environment.OSVersion.Version.Major >= 10; }
+            }
+        }
 
         // ---------------------------------------------------------------- ouverture
 
