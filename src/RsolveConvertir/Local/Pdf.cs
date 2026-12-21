@@ -144,7 +144,7 @@ namespace RsolveConvertir.Local
                                     img.Quality = (uint)qualiteJpeg;
                                     img.Write(fichier, MagickFormat.Jpeg);
                                 }
-                                else img.Write(fichier, MagickFormat.Png);
+                                else img.Write(fichier, MagickFormat.Png24);
                             }
                         }
                         pages.Add(new PageRendue

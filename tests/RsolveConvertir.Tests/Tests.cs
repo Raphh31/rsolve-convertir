@@ -217,6 +217,9 @@ namespace RsolveConvertir.Tests
             Verifier("ICO valide", File.ReadAllBytes(ico).Take(4).SequenceEqual(new byte[] { 0, 0, 1, 0 }));
             var pdf = Images.Convertir(jpg, "pdf", d, tmp);
             Verifier("image → PDF", Pdf.NombrePages(pdf) == 1);
+            var gris = Chemin("scan-gris.png");
+            using (var img = new MagickImage("gradient:white-black", 300, 400)) { img.ColorType = ColorType.Grayscale; img.Write(gris, MagickFormat.Png); }
+            Verifier("PNG en niveaux de gris → PDF", Pdf.NombrePages(Images.Convertir(gris, "pdf", d, Path.Combine(_dossier, "img"))) == 1);
             if (cap.EcritImage("avif"))
             {
                 var avif = Images.Convertir(jpg, "avif", d, tmp);

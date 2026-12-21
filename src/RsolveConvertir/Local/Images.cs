@@ -188,7 +188,8 @@ namespace RsolveConvertir.Local
                 RetirerTransparence(img);
                 var sortie = Path.Combine(tmp, Guid.NewGuid().ToString("N") + (jpeg ? ".jpg" : ".png"));
                 if (jpeg) img.Quality = (uint)qualite;
-                img.Write(sortie, jpeg ? MagickFormat.Jpeg : MagickFormat.Png);
+                // PNG en RGB 8 bits : le moteur PDF ne lit pas les PNG en niveaux de gris ou à palette
+                img.Write(sortie, jpeg ? MagickFormat.Jpeg : MagickFormat.Png24);
                 return sortie;
             }
         }
