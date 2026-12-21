@@ -54,10 +54,17 @@ jobs:
           Remove-Item -Recurse -Force (Join-Path $dir 'exemples') -ErrorAction SilentlyContinue
           if ($p.ExitCode -ne 0) { Write-Error "L'interface ne s'ouvre pas (code $($p.ExitCode))"; exit 1 }
 
-      - uses: actions/upload-artifact@v4
-        with:
-          name: captures
-          path: captures/
+      - name: Publier les captures (branche « captures »)
+        shell: pwsh
+        run: |
+          Set-Location captures
+          git init -q
+          git checkout -q -b captures
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Captures de la compilation $env:GITHUB_RUN_NUMBER"
+          git push -q -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" captures
 
       - name: Préparer les fichiers
         shell: pwsh
