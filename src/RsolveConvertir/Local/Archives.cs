@@ -54,9 +54,29 @@ namespace RsolveConvertir.Local
                 else
                 {
                     using (var archive = ArchiveFactory.OpenArchive(src, options))
-                    using (var lecteur = archive.ExtractAllEntries())
-                        while (lecteur.MoveToNextEntry())
-                            Ecrire(lecteur, dossier, ref total, ref fichiers, annulation);
+                    {
+                        // Archives « solides » (7z, certains RAR) : lecture d'un bout à l'autre ; les autres : entrée par entrée
+                        if (archive.IsSolid || Formats.Ext(src) == "7z")
+                        {
+                            using (var lecteur = archive.ExtractAllEntries())
+                                while (lecteur.MoveToNextEntry())
+                                    Ecrire(lecteur, dossier, ref total, ref fichiers, annulation);
+                        }
+                        else
+                        {
+                            foreach (var e in archive.Entries)
+                            {
+                                annulation.ThrowIfCancellationRequested();
+                                if (e.IsDirectory) continue;
+                                var dest = Preparer(dossier, e.Key, e.Size, ref total);
+                                if (dest == null) continue;
+                                using (var entree = e.OpenEntryStream())
+                                using (var sortie = File.Create(dest))
+                                    entree.CopyTo(sortie);
+                                fichiers++;
+                            }
+                        }
+                    }
                 }
             }
             catch (ErreurRsolve) { throw; }
@@ -76,13 +96,21 @@ namespace RsolveConvertir.Local
             annulation.ThrowIfCancellationRequested();
             var e = lecteur.Entry;
             if (e.IsDirectory) return;
-            var dest = CheminSur(dossier, e.Key);
+            var dest = Preparer(dossier, e.Key, e.Size, ref total);
             if (dest == null) return;
-            total += Math.Max(0, e.Size);
-            if (total > LimiteExtraction) throw new ErreurRsolve("Archive trop volumineuse une fois extraite (plus de 20 Go) : arrêt par sécurité.");
-            Directory.CreateDirectory(Path.GetDirectoryName(dest));
             using (var sortie = File.Create(dest)) lecteur.WriteEntryTo(sortie);
             fichiers++;
+        }
+
+        /// <summary>Chemin sûr et contrôle de la taille totale ; crée le dossier parent.</summary>
+        static string Preparer(string dossier, string cle, long taille, ref long total)
+        {
+            var dest = CheminSur(dossier, cle);
+            if (dest == null) return null;
+            total += Math.Max(0, taille);
+            if (total > LimiteExtraction) throw new ErreurRsolve("Archive trop volumineuse une fois extraite (plus de 20 Go) : arrêt par sécurité.");
+            Directory.CreateDirectory(Path.GetDirectoryName(dest));
+            return dest;
         }
 
         /// <summary>RAR, 7z, TAR… vers un ZIP lisible partout.</summary>

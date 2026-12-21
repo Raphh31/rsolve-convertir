@@ -69,7 +69,7 @@ namespace RsolveConvertir.Core
             var nom = Path.GetFileNameWithoutExtension(source) + Suffixe(d.Action);
             var ext = Formats.Ext(produit);
             var dest = AppPaths.CheminLibre(dossier, nom, ext);
-            if (string.Equals(Path.GetFullPath(dest), Path.GetFullPath(source), StringComparison.OrdinalIgnoreCase))
+            if (File.Exists(source) && string.Equals(Path.GetFullPath(dest), Path.GetFullPath(source), StringComparison.OrdinalIgnoreCase))
                 dest = AppPaths.CheminLibre(dossier, nom + " (1)", ext);
             DeplacerOuCopier(produit, dest);
             return dest;

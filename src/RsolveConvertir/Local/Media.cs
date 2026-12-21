@@ -14,11 +14,18 @@ namespace RsolveConvertir.Local
 {
     /// <summary>
     /// Vidéo et son avec ffmpeg. ffmpeg n'est pas dans l'exe (100 Mo) : il est téléchargé une fois depuis
-    /// les builds officiels publiés sur GitHub (BtbN/FFmpeg-Builds), empreinte SHA-256 vérifiée.
+    /// les builds publiés sur GitHub (FFmpeg-Builds, anciennement BtbN/FFmpeg-Builds), empreinte SHA-256 vérifiée.
     /// </summary>
     public static class Media
     {
-        const string Depot = "BtbN/FFmpeg-Builds";
+        const string Depot = "FFmpeg-Builds/FFmpeg-Builds";
+        static readonly string[] Prefixes =
+        {
+            "https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases/download/",
+            "https://github.com/BtbN/FFmpeg-Builds/releases/download/", // ancien nom du dépôt
+        };
+
+        static bool LienAttendu(string lien) => Prefixes.Any(p => lien.StartsWith(p, StringComparison.OrdinalIgnoreCase));
         static string Dossier => Path.Combine(AppPaths.Donnees, "ffmpeg");
         public static string Ffmpeg => Path.Combine(Dossier, "ffmpeg.exe");
         public static string Ffprobe => Path.Combine(Dossier, "ffprobe.exe");
@@ -64,12 +71,11 @@ namespace RsolveConvertir.Local
                     var noms = assets.Select(a => Json.Str(a, "name")).ToList();
                     var choisi = ChoisirArchive(noms);
                     if (choisi == null) throw new ErreurRsolve("Aucune version Windows de ffmpeg trouvée pour l'instant, réessaie plus tard.");
-                    var prefixe = "https://github.com/" + Depot + "/releases/download/";
                     var lienZip = Json.Str(assets.First(a => Json.Str(a, "name") == choisi), "browser_download_url");
                     var sommes = assets.FirstOrDefault(a => Json.Str(a, "name") == "checksums.sha256");
                     if (sommes == null) throw new ErreurRsolve("Empreinte de ffmpeg introuvable : téléchargement annulé par sécurité.");
                     var lienSommes = Json.Str(sommes, "browser_download_url");
-                    if (!lienZip.StartsWith(prefixe, StringComparison.OrdinalIgnoreCase) || !lienSommes.StartsWith(prefixe, StringComparison.OrdinalIgnoreCase))
+                    if (!LienAttendu(lienZip) || !LienAttendu(lienSommes))
                         throw new ErreurRsolve("Adresse de téléchargement inattendue (" + lienZip + ") : téléchargement annulé.");
 
                     var attendu = http.GetStringAsync(lienSommes).GetAwaiter().GetResult()
