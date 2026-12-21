@@ -109,6 +109,16 @@ namespace RsolveConvertir.Local
             string motDePasse = null, Action<int, int> progression = null)
         {
             if (!RenduDisponible) throw new ErreurRsolve("Le rendu des PDF demande Windows 10 ou 11.");
+            // Sur un fil à lui, qui se termine proprement : les objets Windows créés sur les fils partagés
+            // de .NET faisaient planter l'appli à sa fermeture
+            List<PageRendue> res = null;
+            Sta.Executer(() => res = RendreSurCeFil(pdf, dossier, ext, dpi, qualiteJpeg, motDePasse, progression), "Rendu du PDF");
+            return res;
+        }
+
+        static List<PageRendue> RendreSurCeFil(string pdf, string dossier, string ext, int dpi, int qualiteJpeg,
+            string motDePasse, Action<int, int> progression)
+        {
             var pages = new List<PageRendue>();
             using (var fs = new FileStream(pdf, FileMode.Open, FileAccess.Read, FileShare.Read))
             {

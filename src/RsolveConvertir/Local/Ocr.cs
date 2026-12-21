@@ -35,7 +35,7 @@ namespace RsolveConvertir.Local
             lock (Verrou)
             {
                 if (_disponible.HasValue) return;
-                var fil = new System.Threading.Thread(() =>
+                var fil = new System.Threading.Thread(() => // fil à lui, terminé proprement (voir Pdf.Rendre)
                 {
                     try
                     {
@@ -48,7 +48,7 @@ namespace RsolveConvertir.Local
                     }
                     catch { _disponible = false; }
                 }) { IsBackground = true };
-                fil.SetApartmentState(System.Threading.ApartmentState.MTA);
+                fil.SetApartmentState(System.Threading.ApartmentState.STA);
                 fil.Start();
                 fil.Join(10000);
                 if (!_disponible.HasValue) _disponible = false;
@@ -75,14 +75,22 @@ namespace RsolveConvertir.Local
                 pages = new List<string> { Images.VersJpegOuPng(src, tmp, new Demande { Nettoyer = true }, 95) };
             else throw new ErreurRsolve("L'OCR se fait sur les images et les PDF.");
 
-            var sb = new StringBuilder();
-            for (int i = 0; i < pages.Count; i++)
-            {
-                if (pages.Count > 1) sb.AppendLine(i == 0 ? "--- Page 1 ---" : "\r\n--- Page " + (i + 1) + " ---");
-                sb.AppendLine(Reconnaitre(moteur, pages[i], tmp));
-                progression?.Report(40 + (i + 1) * 60.0 / pages.Count);
-            }
             Pdf.Liberer(moteur);
+            var sb = new StringBuilder();
+            Sta.Executer(() =>
+            {
+                var m = Moteur();
+                try
+                {
+                    for (int i = 0; i < pages.Count; i++)
+                    {
+                        if (pages.Count > 1) sb.AppendLine(i == 0 ? "--- Page 1 ---" : "\r\n--- Page " + (i + 1) + " ---");
+                        sb.AppendLine(Reconnaitre(m, pages[i], tmp));
+                        progression?.Report(40 + (i + 1) * 60.0 / pages.Count);
+                    }
+                }
+                finally { Pdf.Liberer(m); }
+            }, "Reconnaissance du texte");
             var texte = sb.ToString().Trim();
             if (texte.Replace("-", "").Replace("Page", "").Trim().Length == 0)
                 throw new ErreurRsolve("Aucun texte reconnu dans ce fichier.");

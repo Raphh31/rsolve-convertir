@@ -49,11 +49,13 @@ jobs:
         shell: pwsh
         run: |
           $dir = Join-Path $PWD 'captures'
-          foreach ($v in @('sans-ocr', 'sans-fenetre', 'sans-ocr sans-fenetre')) {
+          $i = 0
+          foreach ($v in @('sans-ocr', 'sans-fenetre')) {
+            $i++
             $env:RSOLVE_CAPTURE = $v
-            $t = Start-Process -FilePath (Resolve-Path dist/RsolveConvertir.exe) -ArgumentList '--capture', "`"$dir-test`"" -Wait -PassThru
+            $t = Start-Process -FilePath (Resolve-Path dist/RsolveConvertir.exe) -ArgumentList '--capture', "`"$dir-test$i`"" -Wait -PassThru
             "Essai [$v] : code $($t.ExitCode)"
-            Get-Content (Join-Path "$dir-test" 'resultat.txt') -ErrorAction SilentlyContinue | Select-Object -First 3
+            Get-Content (Join-Path "$dir-test$i" 'resultat.txt') -ErrorAction SilentlyContinue | Select-Object -First 3
           }
           $env:RSOLVE_CAPTURE = ''
           $p = Start-Process -FilePath (Resolve-Path dist/RsolveConvertir.exe) -ArgumentList '--capture', "`"$dir`"" -Wait -PassThru
