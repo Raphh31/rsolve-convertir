@@ -350,6 +350,17 @@ namespace RsolveConvertir.Tests
             var sans = false;
             try { Archives.Extraire(chiffre, Chemin("extrait3"), CancellationToken.None); } catch (ErreurRsolve) { sans = true; }
             Verifier("ZIP AES : refusé sans mot de passe", sans);
+            var faux = "";
+            try { Archives.Extraire(chiffre, Chemin("extrait5"), CancellationToken.None, "pas-le-bon"); } catch (ErreurRsolve ex) { faux = ex.Message; }
+            Verifier("ZIP AES : mauvais mot de passe signalé", faux.Contains("incorrect"), faux);
+            var septZip = @"C:\Program Files\7-Zip\7z.exe";
+            if (File.Exists(septZip))
+            {
+                var t = Proc.Lancer(septZip, new[] { "t", "-pmotdepasse", chiffre }, CancellationToken.None, null, 60000, _dossier);
+                Verifier("ZIP AES lisible par 7-Zip", t.Code == 0, t.Sortie);
+                var t2 = Proc.Lancer(septZip, new[] { "t", zip }, CancellationToken.None, null, 60000, _dossier);
+                Verifier("ZIP lisible par 7-Zip", t2.Code == 0, t2.Sortie);
+            }
             var racine = Chemin("racine");
             Verifier("chemin piégé ../ neutralisé", Archives.CheminSur(racine, "../../Windows/evil.dll").StartsWith(Path.GetFullPath(racine)));
             Verifier("chemin absolu neutralisé", Archives.CheminSur(racine, "/C:/x.txt").StartsWith(Path.GetFullPath(racine)));

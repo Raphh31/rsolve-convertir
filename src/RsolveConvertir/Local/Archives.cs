@@ -45,7 +45,27 @@ namespace RsolveConvertir.Local
             if (!string.IsNullOrEmpty(motDePasse)) options = new ReaderOptions { Password = motDePasse };
             try
             {
-                if (ParFlux(src))
+                if (Formats.Ext(src) == "zip")
+                {
+                    // ZIP (y compris chiffrés AES, ceux de 7-Zip et WinZip) : SharpZipLib
+                    using (var zf = new ICSharpCode.SharpZipLib.Zip.ZipFile(File.OpenRead(src)))
+                    {
+                        if (!string.IsNullOrEmpty(motDePasse)) zf.Password = motDePasse;
+                        foreach (ZipEntry e in zf)
+                        {
+                            annulation.ThrowIfCancellationRequested();
+                            if (!e.IsFile) continue;
+                            if (e.IsCrypted && string.IsNullOrEmpty(motDePasse)) throw new ErreurRsolve("Archive protégée par un mot de passe.");
+                            var dest = Preparer(dossier, e.Name, e.Size, ref total);
+                            if (dest == null) continue;
+                            using (var entree = zf.GetInputStream(e))
+                            using (var sortie = File.Create(dest))
+                                entree.CopyTo(sortie);
+                            fichiers++;
+                        }
+                    }
+                }
+                else if (ParFlux(src))
                 {
                     using (var lecteur = ReaderFactory.OpenReader(src, options))
                         while (lecteur.MoveToNextEntry())
@@ -83,8 +103,11 @@ namespace RsolveConvertir.Local
             catch (OperationCanceledException) { throw; }
             catch (Exception ex)
             {
-                var msg = ex.Message.IndexOf("password", StringComparison.OrdinalIgnoreCase) >= 0 || ex.Message.IndexOf("encrypt", StringComparison.OrdinalIgnoreCase) >= 0
-                    ? "Archive protégée par un mot de passe." : "Archive illisible ou abîmée.";
+                var m = ex.Message;
+                var msg = m.IndexOf("password", StringComparison.OrdinalIgnoreCase) >= 0 || m.IndexOf("encrypt", StringComparison.OrdinalIgnoreCase) >= 0
+                          || m.IndexOf("Authentication", StringComparison.OrdinalIgnoreCase) >= 0
+                    ? (string.IsNullOrEmpty(motDePasse) ? "Archive protégée par un mot de passe." : "Mot de passe de l'archive incorrect.")
+                    : "Archive illisible ou abîmée.";
                 throw new ErreurRsolve(msg, ex);
             }
             if (fichiers == 0) throw new ErreurRsolve("Archive vide.");
