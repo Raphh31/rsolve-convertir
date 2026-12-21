@@ -1,4 +1,5 @@
 using System;
+using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Threading;
@@ -50,7 +51,16 @@ namespace RsolveConvertir
             }
             catch { }
             base.OnExit(e);
+            // Fin immédiate une fois tout enregistré et fermé : le moteur PDF de Windows (Windows.Data.Pdf)
+            // fait planter la fermeture normale d'une appli WPF dans laquelle il a servi
+            TerminateProcess(GetCurrentProcess(), (uint)e.ApplicationExitCode);
         }
+
+        [DllImport("kernel32.dll")]
+        static extern IntPtr GetCurrentProcess();
+
+        [DllImport("kernel32.dll")]
+        static extern bool TerminateProcess(IntPtr processus, uint code);
 
         void Erreur(object sender, DispatcherUnhandledExceptionEventArgs e)
         {

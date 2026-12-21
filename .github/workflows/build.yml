@@ -49,15 +49,6 @@ jobs:
         shell: pwsh
         run: |
           $dir = Join-Path $PWD 'captures'
-          $i = 0
-          foreach ($v in @('apercu-image', 'sans-affichage', 'apercu-image sans-affichage')) {
-            $i++
-            $env:RSOLVE_CAPTURE = $v
-            $t = Start-Process -FilePath (Resolve-Path dist/RsolveConvertir.exe) -ArgumentList '--capture', "`"$dir-test$i`"" -Wait -PassThru
-            "Essai [$v] : code $($t.ExitCode)"
-            Get-Content (Join-Path "$dir-test$i" 'resultat.txt') -ErrorAction SilentlyContinue | Select-Object -First 3
-          }
-          $env:RSOLVE_CAPTURE = ''
           $p = Start-Process -FilePath (Resolve-Path dist/RsolveConvertir.exe) -ArgumentList '--capture', "`"$dir`"" -Wait -PassThru
           Get-Content (Join-Path $dir 'resultat.txt') -ErrorAction SilentlyContinue
           Remove-Item -Recurse -Force (Join-Path $dir 'exemples'), (Join-Path $dir 'apercu') -ErrorAction SilentlyContinue
