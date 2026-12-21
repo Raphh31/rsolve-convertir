@@ -462,7 +462,7 @@
                                     <Button DockPanel.Dock="Right" Content="Vider la liste" Style="{StaticResource LinkButton}" VerticalAlignment="Center" Click="ViderArchives_Click"/>
                                     <StackPanel Orientation="Horizontal">
                                         <TextBlock Text="&#xE898;" FontFamily="Segoe MDL2 Assets" Foreground="{StaticResource AccentBrush}" VerticalAlignment="Center" Margin="0,0,10,0"/>
-                                        <TextBlock Text="Dépose des archives, fichiers ou dossiers ici ou" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                                        <TextBlock Text="Dépose ici, ou" VerticalAlignment="Center" Margin="0,0,12,0"/>
                                         <Button Content="Choisir" Style="{StaticResource SecondaryButton}" Padding="12,5" Click="AjouterArchives_Click"/>
                                     </StackPanel>
                                 </DockPanel>

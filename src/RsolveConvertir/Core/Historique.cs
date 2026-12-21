@@ -37,10 +37,14 @@ namespace RsolveConvertir.Core
             string action;
             switch (d.Action)
             {
-                case TypeAction.Compresser: action = "Compressé (max " + Format.Nombre(d.TailleMaxMo ?? 0) + " Mo)"; break;
+                case TypeAction.Compresser: action = "Compressé (max " + Format.NombreFr(d.TailleMaxMo ?? 0) + " Mo)"; break;
                 case TypeAction.Nettoyer: action = "Métadonnées retirées"; break;
                 case TypeAction.Filigrane: action = "Filigrane"; break;
-                default: action = Formats.Libelle(Formats.Ext(source)) + " → " + Formats.Libelle(Formats.Ext(r.Chemin.Length > 0 ? r.Chemin : d.Vers)); break;
+                default:
+                    // Plusieurs images assemblées : la « source » est le nom du PDF à créer
+                    var de = File.Exists(source) ? Formats.Libelle(Formats.Ext(source)) : "Images";
+                    action = de + " → " + Formats.Libelle(Formats.Ext(r.Chemin.Length > 0 ? r.Chemin : d.Vers));
+                    break;
             }
             var ou = r.Ou + (string.IsNullOrEmpty(r.Destination) ? "" : ", " + r.Destination);
             var ligne = string.Join("\t", DateTime.Now.ToString("o", CultureInfo.InvariantCulture), Propre(Path.GetFileName(source)), Propre(action),

@@ -146,7 +146,11 @@ namespace RsolveConvertir.Infra
         public static bool LireNombre(string texte, out double valeur)
             => double.TryParse((texte ?? "").Trim().Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out valeur);
 
+        /// <summary>Nombre pour les outils (point décimal).</summary>
         public static string Nombre(double v) => v.ToString("0.##", CultureInfo.InvariantCulture);
+
+        /// <summary>Nombre à afficher (virgule décimale).</summary>
+        public static string NombreFr(double v) => v.ToString("0.##", Fr);
     }
 
     public static class Json

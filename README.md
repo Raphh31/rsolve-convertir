@@ -12,6 +12,8 @@ Deux morceaux dans ce repo :
 | **Appli Windows** | `src/RsolveConvertir` | Un seul `.exe` (WPF, .NET Framework 4.8, x64), pas besoin des droits admin |
 | **Serveur** | `serveur/` | Rsolve Convertir Serveur : API Docker pour Rsolve Lab (LibreOffice, Calibre, Pandoc, Ghostscript…) |
 
+![Rsolve Convertir](docs/captures/convertir.png)
+
 ## Ce que fait l'appli
 
 **Convertir** (choisis le format en pastilles, un point orange = passe par Rsolve Lab)
@@ -61,6 +63,11 @@ originaux rangés dans « Originaux ». L'appli reste dans la zone de notificati
 - Côté serveur : clé obligatoire, fichiers effacés dès la réponse envoyée, conteneur en lecture seule sans aucun droit,
   ImageMagick bridé, Pandoc sans accès aux fichiers du serveur, aucun nom de fichier dans les journaux.
 
+<p>
+  <img src="docs/captures/dossier-surveille.png" width="49%"/>
+  <img src="docs/captures/reglages.png" width="49%"/>
+</p>
+
 ## Installer
 
 - **Appli** : télécharger `RsolveConvertir.exe` dans la dernière [release](../../releases), le lancer.
@@ -74,5 +81,6 @@ dotnet run --project tests/RsolveConvertir.Tests -c Release     # tests des mote
 cd serveur && docker build --target tests .                       # tests du serveur avec tous les moteurs
 ```
 
-Les deux sont lancés par GitHub Actions à chaque push. L'exe embarque ses bibliothèques (Magick.NET, PDFsharp 6.2 sous licence MIT,
+Les deux sont lancés par GitHub Actions à chaque push. La compilation Windows vérifie aussi que l'exe seul démarre
+(`--auto-test`) et prend des captures de chaque écran (`--capture`), publiées sur la branche `captures`. L'exe embarque ses bibliothèques (Magick.NET, PDFsharp 6.2 sous licence MIT,
 SharpCompress, SharpZipLib) : un seul fichier à copier. Charte graphique : [brand/DA-Rsolve.md](brand/DA-Rsolve.md).
