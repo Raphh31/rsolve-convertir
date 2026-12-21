@@ -86,7 +86,9 @@ namespace RsolveConvertir.Views
                 var apercu = Path.Combine(dossier, "apercu");
                 Directory.CreateDirectory(apercu);
                 // Comme dans l'appli : le moteur PDF de Windows est appelé hors du fil de l'interface
-                var pages = await Task.Run(() => Local.Caviardage.Apercu(contrat, apercu));
+                var source = options.Contains("apercu-image") ? scan : contrat;
+                var pages = await Task.Run(() => Local.Caviardage.Apercu(source, apercu));
+                if (!options.Contains("sans-affichage")) {
                 var cav = new FenetreCaviardage("Contrat de location.pdf", pages) { Width = 1000, Height = 720, Left = 0, Top = 0, WindowStartupLocation = WindowStartupLocation.Manual, ShowInTaskbar = false };
                 cav.Show();
                 cav.AjouterZone(0, new Rect(0.12, 0.18, 0.5, 0.08));
@@ -94,6 +96,7 @@ namespace RsolveConvertir.Views
                 await Task.Delay(800);
                 Prendre(cav, dossier, "3d-fenetre-caviardage.png");
                 cav.Close();
+                }
                 }
                 w.ActionConvertir.IsChecked = true;
 

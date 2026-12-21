@@ -50,7 +50,7 @@ jobs:
         run: |
           $dir = Join-Path $PWD 'captures'
           $i = 0
-          foreach ($v in @('sans-ocr', 'sans-fenetre')) {
+          foreach ($v in @('apercu-image', 'sans-affichage', 'apercu-image sans-affichage')) {
             $i++
             $env:RSOLVE_CAPTURE = $v
             $t = Start-Process -FilePath (Resolve-Path dist/RsolveConvertir.exe) -ArgumentList '--capture', "`"$dir-test$i`"" -Wait -PassThru
