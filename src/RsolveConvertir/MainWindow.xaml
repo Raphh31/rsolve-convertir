@@ -274,6 +274,8 @@
                                             <RadioButton x:Name="ActionCompresser" Content="Compresser" GroupName="Action" Style="{StaticResource SegmentButton}" Checked="Action_Checked"/>
                                             <RadioButton x:Name="ActionNettoyer" Content="Nettoyer" GroupName="Action" Style="{StaticResource SegmentButton}" Checked="Action_Checked"/>
                                             <RadioButton x:Name="ActionFiligrane" Content="Filigrane" GroupName="Action" Style="{StaticResource SegmentButton}" Checked="Action_Checked"/>
+                                            <RadioButton x:Name="ActionCaviarder" Content="Caviarder" GroupName="Action" Style="{StaticResource SegmentButton}" Checked="Action_Checked"/>
+                                            <RadioButton x:Name="ActionOcr" Content="Texte (OCR)" GroupName="Action" Style="{StaticResource SegmentButton}" Checked="Action_Checked"/>
                                         </UniformGrid>
                                     </Border>
 
@@ -361,6 +363,27 @@
                                         <TextBox x:Name="ChampFiligrane" TextWrapping="Wrap"/>
                                         <TextBlock Style="{StaticResource Muted}" Margin="0,6,0,0" LineHeight="18"
                                                    Text="Pour une pièce d'identité, une fiche de paie, un avis d'imposition… Exemple : Copie pour l'agence immobilière, le 21/12/2026. Si le document fuite, il ne peut pas resservir ailleurs. Images et PDF."/>
+                                    </StackPanel>
+
+                                    <!-- Caviarder -->
+                                    <StackPanel x:Name="PanneauCaviarder" Visibility="Collapsed">
+                                        <TextBlock Text="Comment ça marche" Style="{StaticResource Label}"/>
+                                        <TextBlock Style="{StaticResource Muted}" LineHeight="18"
+                                                   Text="Pour chaque fichier, une fenêtre s'ouvre : tu dessines un rectangle sur ce qu'il faut cacher (IBAN, numéro de sécu, adresse…)."/>
+                                        <TextBlock Style="{StaticResource Muted}" LineHeight="18" Margin="0,8,0,0"
+                                                   Text="Les pages touchées deviennent des images : l'information est vraiment effacée, pas juste recouverte. Les autres pages d'un PDF restent intactes. Images et PDF."/>
+                                    </StackPanel>
+
+                                    <!-- OCR -->
+                                    <StackPanel x:Name="PanneauOcr" Visibility="Collapsed">
+                                        <TextBlock Text="Résultat" Style="{StaticResource Label}"/>
+                                        <Border Style="{StaticResource Segments}">
+                                            <UniformGrid Columns="2">
+                                                <RadioButton x:Name="OcrTexte" Content="Fichier texte" GroupName="Ocr" Style="{StaticResource SegmentButton}" IsChecked="True" Checked="Action_Checked"/>
+                                                <RadioButton x:Name="OcrPdf" Content="PDF cherchable" GroupName="Ocr" Style="{StaticResource SegmentButton}" Checked="Action_Checked"/>
+                                            </UniformGrid>
+                                        </Border>
+                                        <TextBlock x:Name="AideOcr" Style="{StaticResource Muted}" LineHeight="18" Margin="0,8,0,0"/>
                                     </StackPanel>
 
                                     <CheckBox x:Name="CaseNettoyer" Content="Retirer les métadonnées (GPS, appareil, auteur)" Margin="0,16,0,0" IsChecked="True"/>
@@ -654,6 +677,15 @@
                                     <Button x:Name="BoutonFfmpeg" Content="Installer ffmpeg (vidéo et son)" Style="{StaticResource SecondaryButton}" Click="Ffmpeg_Click"/>
                                     <ProgressBar x:Name="BarreFfmpeg" Width="160" Margin="14,0,0,0" Maximum="100" Visibility="Collapsed" VerticalAlignment="Center"/>
                                 </StackPanel>
+                            </StackPanel>
+                        </Border>
+
+                        <Border Style="{StaticResource Card}" Padding="18,14" Margin="0,0,0,12">
+                            <StackPanel>
+                                <TextBlock Text="Explorateur Windows" Style="{StaticResource SectionTitle}"/>
+                                <CheckBox x:Name="CaseClicDroit" Content="Ajouter « Convertir avec Rsolve » au clic droit sur les fichiers" Margin="0,10,0,0" Click="CaseClicDroit_Click"/>
+                                <TextBlock Style="{StaticResource Muted}" Margin="0,8,0,0" LineHeight="18"
+                                           Text="Désactivé par défaut. Les fichiers choisis s'ajoutent à la liste de l'écran Convertir. Sur Windows 11, l'entrée est dans « Afficher plus d'options ». Pas besoin des droits admin."/>
                             </StackPanel>
                         </Border>
 

@@ -50,21 +50,8 @@ namespace RsolveConvertir.Local
             throw new ErreurRsolve("Le filigrane se met sur les images et les PDF.");
         }
 
-        /// <summary>Le dessin WPF doit se faire sur un fil STA.</summary>
         static void Dessiner(string entree, string sortie, string texte, bool jpeg)
-        {
-            Exception erreur = null;
-            var fil = new Thread(() =>
-            {
-                try { DessinerSta(entree, sortie, texte, jpeg); }
-                catch (Exception ex) { erreur = ex; }
-            });
-            fil.SetApartmentState(ApartmentState.STA);
-            fil.IsBackground = true;
-            fil.Start();
-            fil.Join();
-            if (erreur != null) throw new ErreurRsolve("Impossible de poser le filigrane : " + erreur.Message, erreur);
-        }
+            => Sta.Executer(() => DessinerSta(entree, sortie, texte, jpeg), "Impossible de poser le filigrane");
 
         static void DessinerSta(string entree, string sortie, string texte, bool jpeg)
         {

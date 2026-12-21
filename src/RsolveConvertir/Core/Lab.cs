@@ -23,6 +23,7 @@ namespace RsolveConvertir.Core
         public bool Joignable { get; private set; }
         public string Etat { get; private set; } = "Rsolve Lab non configuré";
         public string Version { get; private set; } = "";
+        public bool OcrDisponible { get; private set; }
 
         public event Action Change;
 
@@ -44,6 +45,12 @@ namespace RsolveConvertir.Core
                 if (brut is Dictionary<string, object> d)
                     foreach (var kv in d)
                         matrice[kv.Key] = (kv.Value as object[] ?? new object[0]).Select(o => o.ToString()).ToList();
+                try
+                {
+                    var sante = Json.Lire(Encoding.UTF8.GetString(Requete("GET", "/api/sante", null, null, null, null, CancellationToken.None, true, out _)));
+                    OcrDisponible = Json.Get(Json.Get(sante, "moteurs"), "ocr") is bool o && o;
+                }
+                catch { OcrDisponible = false; }
                 Mettre(true, "Rsolve Lab connecté", matrice);
                 return null;
             }

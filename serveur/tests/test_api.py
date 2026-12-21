@@ -410,3 +410,45 @@ def test_word_vers_epub(client, fichiers):
         pytest.skip()
     r = envoyer(client, "/api/convertir", fichiers["docx"], vers="epub")
     assert r.status_code == 200 and r.content[:2] == b"PK"
+
+
+# ---------------------------------------------------------------- OCR
+
+@pytest.fixture(scope="session")
+def scan(tmp_path_factory):
+    from PIL import Image, ImageDraw, ImageFont
+    d = tmp_path_factory.mktemp("ocr")
+    img = Image.new("RGB", (1800, 500), "white")
+    try:
+        police = ImageFont.load_default(size=90)
+    except TypeError:
+        pytest.skip("Pillow trop ancien pour une police lisible")
+    ImageDraw.Draw(img).text((60, 180), "Bonjour Rsolve Lab 2026", fill="black", font=police)
+    chemin = d / "scan.png"
+    img.save(chemin, dpi=(200, 200))
+    return chemin
+
+
+def test_ocr_texte(client, scan):
+    if not moteurs.ocrmypdf:
+        pytest.skip("OCRmyPDF absent")
+    r = envoyer(client, "/api/ocr", scan, sortie="txt")
+    assert r.status_code == 200, r.text
+    assert "rsolve" in r.content.decode("utf-8").lower()
+
+
+def test_ocr_pdf_cherchable(client, scan, tmp_path):
+    if not moteurs.ocrmypdf:
+        pytest.skip("OCRmyPDF absent")
+    r = envoyer(client, "/api/ocr", scan, sortie="pdf")
+    assert r.status_code == 200, r.text
+    assert r.content.startswith(b"%PDF")
+    pdf = tmp_path / "cherchable.pdf"
+    pdf.write_bytes(r.content)
+    texte = subprocess.run(["pdftotext", str(pdf), "-"], capture_output=True).stdout.decode("utf-8").lower()
+    assert "rsolve" in texte
+
+
+def test_ocr_refuse_autre_chose(client, fichiers):
+    r = envoyer(client, "/api/ocr", fichiers["md"])
+    assert r.status_code in (415, 501)

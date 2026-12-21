@@ -74,6 +74,7 @@ class Moteurs:
         self.qpdf = shutil.which("qpdf")
         self.heif_convert = shutil.which("heif-convert") or shutil.which("heif-dec")
         self.dcraw = shutil.which("dcraw_emu")
+        self.ocrmypdf = shutil.which("ocrmypdf")
         self.im_ecrit, self.im_lit = self._formats_im()
 
     def _formats_im(self) -> tuple[set, set]:
@@ -105,6 +106,7 @@ class Moteurs:
             "pdf_images": bool(self.pdftoppm),
             "pdf_texte": bool(self.pdftotext),
             "metadonnees": bool(self.exiftool),
+            "ocr": bool(self.ocrmypdf and self.pdftotext),
         }
 
     def sorties(self, ext: str) -> list[str]:

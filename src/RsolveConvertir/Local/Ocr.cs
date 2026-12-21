@@ -1,0 +1,92 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Text;
+using ImageMagick;
+using RsolveConvertir.Core;
+using WinImg = Windows.Graphics.Imaging;
+using WinOcr = Windows.Media.Ocr;
+
+namespace RsolveConvertir.Local
+{
+    /// <summary>
+    /// OCR sur le PC avec le moteur intégré à Windows (rien à installer, langues de Windows).
+    /// Donne un fichier texte. Le PDF cherchable se fait sur Rsolve Lab (OCRmyPDF).
+    /// </summary>
+    public static class Ocr
+    {
+        static WinOcr.OcrEngine Moteur()
+        {
+            try { return WinOcr.OcrEngine.TryCreateFromUserProfileLanguages(); }
+            catch { return null; }
+        }
+
+        public static bool Disponible => Pdf.RenduDisponible && Moteur() != null;
+
+        public static string Langue
+        {
+            get
+            {
+                try { return Moteur()?.RecognizerLanguage?.DisplayName ?? ""; }
+                catch { return ""; }
+            }
+        }
+
+        public static string Extraire(string src, string tmp, IProgress<double> progression)
+        {
+            var moteur = Moteur() ?? throw new ErreurRsolve(
+                "Aucune langue de reconnaissance de texte dans Windows (Paramètres > Heure et langue > Langue > Français > Options).");
+            var f = Formats.FamilleDe(src);
+            List<string> pages;
+            if (f == Famille.Pdf)
+            {
+                var dossier = Path.Combine(tmp, "pages");
+                Directory.CreateDirectory(dossier);
+                pages = Pdf.Rendre(src, dossier, "png", 200, 90, null, (n, total) => progression?.Report(n * 40.0 / total)).Select(p => p.Fichier).ToList();
+            }
+            else if (f == Famille.Image || f == Famille.Raw)
+                pages = new List<string> { Images.VersJpegOuPng(src, tmp, new Demande { Nettoyer = true }, 95) };
+            else throw new ErreurRsolve("L'OCR se fait sur les images et les PDF.");
+
+            var sb = new StringBuilder();
+            for (int i = 0; i < pages.Count; i++)
+            {
+                if (pages.Count > 1) sb.AppendLine(i == 0 ? "--- Page 1 ---" : "\r\n--- Page " + (i + 1) + " ---");
+                sb.AppendLine(Reconnaitre(moteur, pages[i], tmp));
+                progression?.Report(40 + (i + 1) * 60.0 / pages.Count);
+            }
+            var texte = sb.ToString().Trim();
+            if (texte.Replace("-", "").Replace("Page", "").Trim().Length == 0)
+                throw new ErreurRsolve("Aucun texte reconnu dans ce fichier.");
+            var sortie = Path.Combine(tmp, "resultat.txt");
+            File.WriteAllText(sortie, texte + "\r\n", new UTF8Encoding(true));
+            return sortie;
+        }
+
+        static string Reconnaitre(WinOcr.OcrEngine moteur, string image, string tmp)
+        {
+            // Le moteur de Windows refuse les images trop grandes : on les ramène sous sa limite
+            var max = (int)Math.Min((long)WinOcr.OcrEngine.MaxImageDimension, 4000L);
+            using (var img = new MagickImage(image))
+            {
+                if (img.Width > max || img.Height > max)
+                {
+                    img.Resize(new MagickGeometry((uint)max, (uint)max));
+                    image = Path.Combine(tmp, Guid.NewGuid().ToString("N") + ".png");
+                    img.Write(image, MagickFormat.Png);
+                }
+            }
+            using (var fs = File.OpenRead(image))
+            {
+                var flux = fs.AsRandomAccessStream();
+                var decodeur = WinImg.BitmapDecoder.CreateAsync(flux).AsTask().GetAwaiter().GetResult();
+                using (var bmp = decodeur.GetSoftwareBitmapAsync(WinImg.BitmapPixelFormat.Bgra8, WinImg.BitmapAlphaMode.Premultiplied).AsTask().GetAwaiter().GetResult())
+                {
+                    var resultat = moteur.RecognizeAsync(bmp).AsTask().GetAwaiter().GetResult();
+                    return string.Join("\r\n", resultat.Lines.Select(l => l.Text));
+                }
+            }
+        }
+    }
+}

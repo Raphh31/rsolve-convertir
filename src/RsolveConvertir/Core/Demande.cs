@@ -5,7 +5,7 @@ using System.Linq;
 
 namespace RsolveConvertir.Core
 {
-    public enum TypeAction { Convertir, Compresser, Nettoyer, Filigrane }
+    public enum TypeAction { Convertir, Compresser, Nettoyer, Filigrane, Caviarder, Ocr }
 
     public enum Destination { ACote, Dossier, Samba, Paperless }
 
@@ -21,6 +21,7 @@ namespace RsolveConvertir.Core
         public double? Debut;
         public double? Duree;
         public string TexteFiligrane = "";
+        public bool OcrPdf;
         public Destination Destination = Destination.ACote;
         public string DossierChoisi = "";
 

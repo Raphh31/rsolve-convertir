@@ -103,6 +103,7 @@ docker image prune -f
 | `POST /api/convertir?nom=photo.heic&vers=jpg` | Convertit le fichier envoyé dans le corps. Options : `qualite`, `largeur_max`, `nettoyer`, `debut`, `duree`, `taille_max_mo` |
 | `POST /api/compresser?nom=scan.pdf&taille_max_mo=5` | Réduit le fichier jusqu'à la taille demandée |
 | `POST /api/nettoyer?nom=photo.jpg` | Retire les métadonnées sans changer le format |
+| `POST /api/ocr?nom=scan.pdf&sortie=pdf` | Reconnaît le texte : `pdf` = PDF cherchable, `txt` = texte brut (images ou PDF) |
 
 Le fichier part brut dans le corps de la requête (pas de formulaire), la réponse est le fichier converti.
 En cas d'erreur : `{"erreur": "message lisible"}`.

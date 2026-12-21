@@ -71,6 +71,23 @@ namespace RsolveConvertir.Views
                 w.ActionFiligrane.IsChecked = true;
                 await Task.Delay(300);
                 Prendre(w, dossier, "3-filigrane.png");
+                w.ActionOcr.IsChecked = true;
+                await Task.Delay(300);
+                Prendre(w, dossier, "3b-ocr.png");
+                w.ActionCaviarder.IsChecked = true;
+                await Task.Delay(300);
+                Prendre(w, dossier, "3c-caviarder.png");
+
+                var apercu = Path.Combine(dossier, "apercu");
+                Directory.CreateDirectory(apercu);
+                var pages = Local.Caviardage.Apercu(contrat, apercu);
+                var cav = new FenetreCaviardage("Contrat de location.pdf", pages) { Width = 1000, Height = 720, Left = 0, Top = 0, WindowStartupLocation = WindowStartupLocation.Manual, ShowInTaskbar = false };
+                cav.Show();
+                cav.AjouterZone(0, new Rect(0.12, 0.18, 0.5, 0.08));
+                cav.AjouterZone(0, new Rect(0.2, 0.55, 0.35, 0.05));
+                await Task.Delay(800);
+                Prendre(cav, dossier, "3d-fenetre-caviardage.png");
+                cav.Close();
                 w.ActionConvertir.IsChecked = true;
 
                 w.FichiersCapture.Clear();

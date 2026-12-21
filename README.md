@@ -39,6 +39,14 @@ Les JPEG et PNG sont nettoyés **sans recompression** (aucune perte), l'orientat
 **Filigrane sur justificatifs** : « Copie pour l'agence X, le 21/12/2026 » en diagonale sur toute la page,
 résultat aplati (le filigrane ne peut pas être retiré).
 
+**Caviarder** : on dessine des rectangles sur ce qu'il faut cacher (IBAN, numéro de sécu…). Les pages touchées
+deviennent des images, l'information est vraiment effacée ; les autres pages d'un PDF restent intactes.
+
+**Texte (OCR)** : le texte d'une photo ou d'un scan en fichier texte, sur le PC (reconnaissance de texte de Windows),
+ou un **PDF cherchable** sur Rsolve Lab (OCRmyPDF, français et anglais).
+
+**Clic droit** « Convertir avec Rsolve » dans l'Explorateur : option dans Réglages, désactivée par défaut.
+
 **Outils PDF** : fusionner, garder certaines pages, une page par fichier, pivoter, mot de passe (AES 256) ajouter/retirer.
 
 **Archives** : extraire ZIP/RAR/7z/TAR/GZ (protégé contre les ZIP piégés), créer un ZIP chiffré AES 256.

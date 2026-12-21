@@ -27,7 +27,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from starlette.background import BackgroundTask
 from starlette.concurrency import run_in_threadpool
 
-from . import compression, conversions
+from . import compression, conversions, ocr as moteur_ocr
 from .formats import INTERDITES, Moteurs, famille, normaliser
 from .outils import ErreurConversion, executer
 
@@ -261,6 +261,18 @@ async def compresser(
         if res.note:
             entetes["X-Rsolve-Note"] = res.note
         return res.fichier, entetes
+
+    return await traiter(request, nom, travailleur)
+
+
+@app.post("/api/ocr", summary="Reconnaît le texte d'un scan : PDF cherchable ou fichier texte")
+async def ocr(
+    request: Request,
+    nom: str = Query(...),
+    sortie: str = Query("pdf", pattern="^(pdf|txt)$", description="pdf : PDF cherchable, txt : texte brut"),
+):
+    def travailleur(fichier: Path, travail: Path):
+        return moteur_ocr.ocr(moteurs, fichier, travail, sortie), {}
 
     return await traiter(request, nom, travailleur)
 

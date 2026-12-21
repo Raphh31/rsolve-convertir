@@ -75,6 +75,9 @@ namespace RsolveConvertir.Tests
             Bloc("PDF (PDFsharp)", TestPdf);
             Bloc("PDF en images (moteur de Windows)", TestRenduPdf, facultatif: true);
             Bloc("Filigrane", TestFiligrane);
+            Bloc("Caviardage", TestCaviardage);
+            Bloc("OCR (moteur de Windows)", TestOcr, facultatif: true);
+            Bloc("Clic droit de l'Explorateur", TestMenu);
             Bloc("Archives", TestArchives);
             Bloc("Documents Word allégés", TestDocx);
             Bloc("Aiguillage de bout en bout (sur le PC)", TestAiguillage);
@@ -333,6 +336,77 @@ namespace RsolveConvertir.Tests
             var refuse = false;
             try { Filigrane.Appliquer(src, Filigrane.TexteParDefaut(), tmp, new Demande(), null); } catch (ErreurRsolve) { refuse = true; }
             Verifier("texte par défaut non rempli refusé", refuse);
+        }
+
+        static void TestCaviardage()
+        {
+            var tmp = Path.Combine(_dossier, "caviardage");
+            Directory.CreateDirectory(tmp);
+            var src = Chemin("iban.png");
+            using (var img = new MagickImage(new MagickColor("#FFFFFF"), 400, 300)) img.Write(src, MagickFormat.Png);
+            var zones = new Dictionary<int, List<System.Windows.Rect>> { [0] = new List<System.Windows.Rect> { new System.Windows.Rect(0.25, 0.25, 0.5, 0.5) } };
+            var r = Caviardage.Appliquer(src, zones, tmp);
+            using (var img = new MagickImage(r.Fichier))
+            {
+                var px = img.GetPixels();
+                Verifier("zone noircie", px.GetPixel(200, 150).ToColor().R < 10);
+                Verifier("reste intact", px.GetPixel(10, 10).ToColor().R > 245);
+            }
+            var vide = false;
+            try { Caviardage.Appliquer(src, new Dictionary<int, List<System.Windows.Rect>>(), tmp); } catch (ErreurRsolve) { vide = true; }
+            Verifier("aucune zone : refusé", vide);
+            if (!Pdf.RenduDisponible) return;
+            var pdf = Pdf.ImagesVersPdf(new[] { src, src }, tmp, new Demande());
+            var p = Path.Combine(tmp, "deux-pages.pdf");
+            File.Move(pdf, p);
+            var tmp2 = Path.Combine(tmp, "pdf");
+            Directory.CreateDirectory(tmp2);
+            var rp = Caviardage.Appliquer(p, zones, tmp2);
+            Verifier("PDF caviardé : 2 pages", Pdf.NombrePages(rp.Fichier) == 2);
+            var pages = Pdf.Rendre(rp.Fichier, tmp2, "png", 72, 90);
+            using (var img = new MagickImage(pages[0].Fichier))
+                Verifier("PDF : zone noire sur la page 1", img.GetPixels().GetPixel((int)img.Width / 2, (int)img.Height / 2).ToColor().R < 20);
+        }
+
+        static void TestOcr()
+        {
+            var tmp = Path.Combine(_dossier, "ocr");
+            Directory.CreateDirectory(tmp);
+            var src = Chemin("texte.png");
+            Sta.Executer(() =>
+            {
+                var v = new System.Windows.Media.DrawingVisual();
+                using (var dc = v.RenderOpen())
+                {
+                    dc.DrawRectangle(System.Windows.Media.Brushes.White, null, new System.Windows.Rect(0, 0, 1600, 400));
+                    var ft = new System.Windows.Media.FormattedText("Bonjour Rsolve Convertir", System.Globalization.CultureInfo.InvariantCulture,
+                        System.Windows.FlowDirection.LeftToRight, new System.Windows.Media.Typeface("Arial"), 90, System.Windows.Media.Brushes.Black, 1.0);
+                    dc.DrawText(ft, new System.Windows.Point(60, 140));
+                }
+                var rtb = new System.Windows.Media.Imaging.RenderTargetBitmap(1600, 400, 96, 96, System.Windows.Media.PixelFormats.Pbgra32);
+                rtb.Render(v);
+                var enc = new System.Windows.Media.Imaging.PngBitmapEncoder();
+                enc.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(rtb));
+                using (var fs = File.Create(src)) enc.Save(fs);
+            }, "image de test");
+            Console.WriteLine("  (langue OCR : " + Ocr.Langue + ")");
+            var txt = Ocr.Extraire(src, tmp, null);
+            var texte = File.ReadAllText(txt);
+            Verifier("texte reconnu", texte.IndexOf("Rsolve", StringComparison.OrdinalIgnoreCase) >= 0, texte);
+        }
+
+        static void TestMenu()
+        {
+            MenuContextuel.Activer(true);
+            Verifier("clic droit ajouté", MenuContextuel.Actif);
+            using (var k = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(@"Software\Classes\*\shell\RsolveConvertir\command"))
+                Verifier("commande vers l'exe", (k?.GetValue("") as string ?? "").Contains("\"%1\""));
+            MenuContextuel.Activer(false);
+            Verifier("clic droit retiré", !MenuContextuel.Actif);
+            Fenetres.EnvoyerFichiers(new[] { Chemin("table.csv"), Chemin("inexistant.txt") });
+            var recus = Fenetres.RecupererFichiers();
+            Verifier("fichiers passés à la fenêtre ouverte", recus.Count == 1 && recus[0].EndsWith("table.csv"));
+            Verifier("file vidée", Fenetres.RecupererFichiers().Count == 0);
         }
 
         static void TestArchives()

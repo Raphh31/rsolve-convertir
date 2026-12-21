@@ -13,6 +13,7 @@ namespace RsolveConvertir
         {
             Reseau.Init();
             MiseAJour.NettoyerApresMiseAJour();
+            MenuContextuel.Reparer();
             DispatcherUnhandledException += Erreur;
             base.OnStartup(e);
 
@@ -32,7 +33,7 @@ namespace RsolveConvertir
                 try { DossierSurveille.Demarrer(); }
                 catch (Exception ex) { Journal.Erreur("Dossier surveillé", ex); }
             }
-            if (Program.DemarrageDiscret && DossierSurveille.Actif) fenetre.ReduireDansLaZone(false);
+            if (Program.DemarrageDiscret && DossierSurveille.Actif && !Program.AvecFichiers) fenetre.ReduireDansLaZone(false);
             else fenetre.Show();
 
             Task.Run(() => Lab.Instance.Actualiser());

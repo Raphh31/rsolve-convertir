@@ -80,6 +80,11 @@ namespace RsolveConvertir.Core
                     case TypeAction.Filigrane:
                         r = Filigrane.Appliquer(source, d.TexteFiligrane, tmp, d, progression);
                         break;
+                    case TypeAction.Ocr:
+                        r = Ocr(source, d, tmp, progression, etape, annulation, ref ou);
+                        break;
+                    case TypeAction.Caviarder:
+                        throw new ErreurRsolve("Le caviardage se fait depuis l'écran de dessin des zones.");
                     default:
                         r = Convertir(source, d, tmp, progression, etape, annulation, ref ou);
                         break;
@@ -223,6 +228,47 @@ namespace RsolveConvertir.Core
                 if (r.ObjectifAtteint) return r;
             }
             return Archives.Compresser(source, Path.GetFileName(source), cible, tmp);
+        }
+
+        static ResultatLocal Ocr(string source, Demande d, string tmp, IProgress<double> progression, Action<string> etape,
+            CancellationToken annulation, ref string ou)
+        {
+            var f = Formats.FamilleDe(source);
+            if (f != Famille.Image && f != Famille.Raw && f != Famille.Pdf) throw new ErreurRsolve("L'OCR se fait sur les images et les PDF.");
+            var labOcr = LabUtilisable && Lab.Instance.OcrDisponible;
+            if (d.OcrPdf)
+            {
+                if (!labOcr) throw new ErreurRsolve("Le PDF cherchable se fait sur Rsolve Lab, qui n'est pas joignable (Réglages).");
+                ou = "Rsolve Lab";
+                etape?.Invoke("Reconnaissance du texte sur Rsolve Lab");
+                return Lab.Instance.Envoyer("/api/ocr", source, new Dictionary<string, string> { ["sortie"] = "pdf" }, tmp, progression, annulation);
+            }
+            // Texte brut : sur le PC (moteur de Windows), sinon sur le lab
+            if (Local.Ocr.Disponible || !labOcr)
+            {
+                etape?.Invoke("Reconnaissance du texte sur le PC");
+                return new ResultatLocal(Local.Ocr.Extraire(source, tmp, progression));
+            }
+            ou = "Rsolve Lab";
+            etape?.Invoke("Reconnaissance du texte sur Rsolve Lab");
+            return Lab.Instance.Envoyer("/api/ocr", source, new Dictionary<string, string> { ["sortie"] = "txt" }, tmp, progression, annulation);
+        }
+
+        /// <summary>Caviardage avec les zones dessinées par l'utilisateur (proportions de page, page à partir de 0).</summary>
+        public static Resultat Caviarder(string source, Dictionary<int, List<System.Windows.Rect>> zones, Demande d, CancellationToken annulation)
+        {
+            var tmp = AppPaths.NouveauDossierTemp();
+            try
+            {
+                var dd = d.Copie();
+                dd.Action = TypeAction.Caviarder;
+                var r = Caviardage.Appliquer(source, zones, tmp);
+                return Livrer(source, r, dd, "PC", new FileInfo(source).Length, annulation);
+            }
+            finally
+            {
+                AppPaths.Supprimer(tmp);
+            }
         }
 
         static void AssurerFfmpeg(IProgress<double> progression, Action<string> etape, CancellationToken annulation)

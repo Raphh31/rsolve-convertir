@@ -112,9 +112,44 @@ namespace RsolveConvertir.Infra
         static string Exe => System.Diagnostics.Process.GetCurrentProcess().MainModule.FileName;
     }
 
-    /// <summary>Une seule fenêtre ouverte : un second lancement réveille la première.</summary>
+    /// <summary>Une seule fenêtre ouverte : un second lancement réveille la première et lui passe ses fichiers.</summary>
     public static class Fenetres
     {
+        static string DossierEntrees => Path.Combine(AppPaths.Donnees, "entrees");
+
+        /// <summary>Fichiers reçus du clic droit : déposés pour la fenêtre ouverte.</summary>
+        public static void EnvoyerFichiers(IEnumerable<string> fichiers)
+        {
+            var liste = fichiers.ToList();
+            if (liste.Count == 0) return;
+            try
+            {
+                Directory.CreateDirectory(DossierEntrees);
+                File.WriteAllLines(Path.Combine(DossierEntrees, Guid.NewGuid().ToString("N") + ".txt"), liste);
+            }
+            catch { }
+        }
+
+        public static List<string> RecupererFichiers()
+        {
+            var res = new List<string>();
+            try
+            {
+                if (!Directory.Exists(DossierEntrees)) return res;
+                foreach (var f in Directory.GetFiles(DossierEntrees, "*.txt"))
+                {
+                    try
+                    {
+                        res.AddRange(File.ReadAllLines(f).Where(l => File.Exists(l) || Directory.Exists(l)));
+                        File.Delete(f);
+                    }
+                    catch { }
+                }
+            }
+            catch { }
+            return res.Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        }
+
         const string NomSignal = @"Local\Rsolve.Convertir.Afficher";
         static EventWaitHandle _signal;
 

@@ -10,6 +10,7 @@ namespace RsolveConvertir
     {
         public static bool DemarrageDiscret;
         public static string DossierCapture;
+        public static bool AvecFichiers;
         static Mutex _instance;
 
         [STAThread]
@@ -20,6 +21,11 @@ namespace RsolveConvertir
 
             // Vérification de l'exe seul, sans fenêtre (utilisée par la compilation automatique)
             if (args.Contains("--auto-test")) return AutoTest.Lancer();
+
+            // Fichiers passés par le clic droit de l'Explorateur : déposés pour la fenêtre (celle-ci ou celle déjà ouverte)
+            AvecFichiers = !args.Contains("--capture") && args.Any(a => !a.StartsWith("--"));
+            if (!args.Contains("--capture"))
+                Fenetres.EnvoyerFichiers(args.Where(a => !a.StartsWith("--") && (System.IO.File.Exists(a) || System.IO.Directory.Exists(a))));
 
             _instance = new Mutex(true, @"Local\Rsolve.Convertir", out var premiere);
             if (!premiere && args.Contains("--apres-maj"))

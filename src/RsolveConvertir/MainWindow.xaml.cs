@@ -49,13 +49,14 @@ namespace RsolveConvertir
             CaseNettoyerDefaut.IsChecked = Reglages.NettoyerParDefaut;
             CaseHistorique.IsChecked = Reglages.Historique;
             CaseDemarrage.IsChecked = Demarrage.Actif;
+            CaseClicDroit.IsChecked = MenuContextuel.Actif;
             ChargerReglages();
 
             Lab.Instance.Change += () => Dispatcher.BeginInvoke(new Action(MettreAJourLab));
             Historique.Change += () => Dispatcher.BeginInvoke(new Action(ChargerHistorique));
             DossierSurveille.Notifier += (t, x, err) => Dispatcher.BeginInvoke(new Action(() => Notifier(t, x, err)));
             DossierSurveille.Change += () => Dispatcher.BeginInvoke(new Action(MettreAJourSurveille));
-            Fenetres.Ecouter(() => Dispatcher.BeginInvoke(new Action(Afficher)));
+            Fenetres.Ecouter(() => Dispatcher.BeginInvoke(new Action(() => { Afficher(); RecevoirFichiers(); })));
             CreerZoneNotification();
 
             _minuterieLab = new DispatcherTimer { Interval = TimeSpan.FromMinutes(2) };
@@ -70,6 +71,7 @@ namespace RsolveConvertir
                 MettreAJourSurveille();
                 ChargerHistorique();
                 Action_Checked(null, null);
+                RecevoirFichiers();
                 Task.Run(() => MiseAJour.Verifier()).ContinueWith(t =>
                 {
                     if (t.Result != null) MontrerMaj(t.Result);
@@ -162,6 +164,22 @@ namespace RsolveConvertir
 
         // ================================================================ page Convertir
 
+        /// <summary>Fichiers envoyés par le clic droit de l'Explorateur.</summary>
+        void RecevoirFichiers()
+        {
+            var f = Fenetres.RecupererFichiers();
+            if (f.Count == 0 || _occupe) return;
+            NavConvertir.IsChecked = true;
+            AjouterFichiers(f);
+        }
+
+        void CaseClicDroit_Click(object sender, RoutedEventArgs e)
+        {
+            try { MenuContextuel.Activer(CaseClicDroit.IsChecked == true); }
+            catch (Exception ex) { MessageBox.Show("Impossible de modifier le clic droit : " + ex.Message, "Rsolve Convertir", MessageBoxButton.OK, MessageBoxImage.Warning); }
+            CaseClicDroit.IsChecked = MenuContextuel.Actif;
+        }
+
         void Ajouter_Click(object sender, RoutedEventArgs e) => AjouterFichiers(ChoisirFichiers());
 
         void AjouterFichiers(IEnumerable<string> chemins)
@@ -235,17 +253,27 @@ namespace RsolveConvertir
         TypeAction ActionCourante =>
             ActionCompresser.IsChecked == true ? TypeAction.Compresser :
             ActionNettoyer.IsChecked == true ? TypeAction.Nettoyer :
-            ActionFiligrane.IsChecked == true ? TypeAction.Filigrane : TypeAction.Convertir;
+            ActionFiligrane.IsChecked == true ? TypeAction.Filigrane :
+            ActionCaviarder.IsChecked == true ? TypeAction.Caviarder :
+            ActionOcr.IsChecked == true ? TypeAction.Ocr : TypeAction.Convertir;
 
         void Action_Checked(object sender, RoutedEventArgs e)
         {
-            if (PanneauConvertir == null) return;
+            if (PanneauConvertir == null || CaseNettoyer == null) return; // pendant InitializeComponent
             var a = ActionCourante;
             PanneauConvertir.Visibility = a == TypeAction.Convertir ? Visibility.Visible : Visibility.Collapsed;
             PanneauCompresser.Visibility = a == TypeAction.Compresser ? Visibility.Visible : Visibility.Collapsed;
             PanneauNettoyer.Visibility = a == TypeAction.Nettoyer ? Visibility.Visible : Visibility.Collapsed;
             PanneauFiligrane.Visibility = a == TypeAction.Filigrane ? Visibility.Visible : Visibility.Collapsed;
-            CaseNettoyer.Visibility = a == TypeAction.Nettoyer || a == TypeAction.Filigrane ? Visibility.Collapsed : Visibility.Visible;
+            PanneauCaviarder.Visibility = a == TypeAction.Caviarder ? Visibility.Visible : Visibility.Collapsed;
+            PanneauOcr.Visibility = a == TypeAction.Ocr ? Visibility.Visible : Visibility.Collapsed;
+            CaseNettoyer.Visibility = a == TypeAction.Convertir || a == TypeAction.Compresser ? Visibility.Visible : Visibility.Collapsed;
+            if (AideOcr != null)
+                AideOcr.Text = OcrPdf.IsChecked == true
+                    ? (Lab.Instance.Joignable && Lab.Instance.OcrDisponible
+                        ? "Sur Rsolve Lab : le PDF garde son apparence, et on peut y chercher et copier le texte."
+                        : "Le PDF cherchable se fait sur Rsolve Lab, qui n'est pas joignable pour l'instant (Réglages).")
+                    : "Sur ce PC, avec la reconnaissance de texte de Windows" + (Local.Ocr.Langue.Length > 0 ? " (" + Local.Ocr.Langue + ")" : "") + ". Images et PDF.";
             MettreAJourBouton();
         }
 
@@ -258,6 +286,8 @@ namespace RsolveConvertir
                 case TypeAction.Compresser: verbe = "Compresser"; break;
                 case TypeAction.Nettoyer: verbe = "Nettoyer"; break;
                 case TypeAction.Filigrane: verbe = "Poser le filigrane"; break;
+                case TypeAction.Caviarder: verbe = "Caviarder"; break;
+                case TypeAction.Ocr: verbe = OcrPdf.IsChecked == true ? "Rendre cherchable" : "Extraire le texte"; break;
                 default: verbe = "Convertir"; break;
             }
             var n = _fichiers.Count;
@@ -405,7 +435,12 @@ namespace RsolveConvertir
                     if (!(d.TailleMaxMo > 0)) throw new ErreurRsolve("Indique la taille maximale en Mo.");
                     break;
                 case TypeAction.Nettoyer:
+                case TypeAction.Caviarder:
                     d.Nettoyer = true;
+                    break;
+                case TypeAction.Ocr:
+                    d.Nettoyer = true;
+                    d.OcrPdf = OcrPdf.IsChecked == true;
                     break;
             }
             return d;
@@ -494,6 +529,17 @@ namespace RsolveConvertir
                     }
                     return;
                 }
+                if (d.Action == TypeAction.Caviarder)
+                {
+                    foreach (var f in liste)
+                    {
+                        if (jeton.IsCancellationRequested) break;
+                        var res = await CaviarderUn(f, d, jeton);
+                        if (res == true) ok++;
+                        else if (res == false) ko++;
+                    }
+                    return;
+                }
                 for (int i = 0; i < liste.Count; i++)
                 {
                     var f = liste[i];
@@ -552,6 +598,49 @@ namespace RsolveConvertir
                 var duree = Format.Duree(DateTime.Now - debut);
                 TexteStatut.Text = jeton.IsCancellationRequested ? "Annulé." :
                     ko == 0 ? "Terminé en " + duree + "." : ok + " réussi(s), " + ko + " en erreur.";
+            }
+        }
+
+        /// <summary>Ouvre l'écran de dessin des zones puis caviarde. Vrai : fait ; faux : erreur ; null : rien fait.</summary>
+        async Task<bool?> CaviarderUn(FichierVM f, Demande d, CancellationToken jeton)
+        {
+            if (!Caviardage.Gere(f.Chemin))
+            {
+                f.Etat = EtatFichier.Erreur;
+                f.Message = "Le caviardage se fait sur les images et les PDF.";
+                return false;
+            }
+            var apercu = AppPaths.NouveauDossierTemp();
+            try
+            {
+                f.Etat = EtatFichier.EnCours;
+                f.Message = "Préparation des pages";
+                var pages = await Task.Run(() => Caviardage.Apercu(f.Chemin, apercu));
+                var fenetre = new FenetreCaviardage(f.Nom, pages) { Owner = this };
+                if (fenetre.ShowDialog() != true || fenetre.Zones.Count == 0)
+                {
+                    f.Etat = EtatFichier.EnAttente;
+                    f.Message = "Aucune zone : rien fait";
+                    return null;
+                }
+                var zones = fenetre.Zones;
+                f.Message = "Caviardage";
+                var r = await Task.Run(() => Aiguillage.Caviarder(f.Chemin, zones, d, jeton));
+                f.Etat = EtatFichier.Termine;
+                f.Message = Resume(r);
+                f.Resultat = r.Chemin;
+                return true;
+            }
+            catch (Exception ex)
+            {
+                if (!(ex is ErreurRsolve)) Journal.Erreur("Caviardage de " + f.Nom, ex);
+                f.Etat = EtatFichier.Erreur;
+                f.Message = Message(ex);
+                return false;
+            }
+            finally
+            {
+                AppPaths.Supprimer(apercu);
             }
         }
 
@@ -953,7 +1042,8 @@ namespace RsolveConvertir
                 "Images : " + cap.ImagesLues.Count + " formats lus, dont " + string.Join(", ", formatsCles) + "\n" +
                 "PDF en images : " + (cap.RenduPdf ? "moteur PDF de Windows" : "indisponible (Windows 10 ou 11 requis)") + "\n" +
                 "Office : " + (office.Count > 0 ? string.Join(", ", office) + " (conversions bureautique sur ce PC)" : "pas installé (bureautique via Rsolve Lab)") + "\n" +
-                "Vidéo et son (ffmpeg) : " + (Media.Disponible ? "installé" : "pas encore installé, téléchargé à la première vidéo");
+                "Vidéo et son (ffmpeg) : " + (Media.Disponible ? "installé" : "pas encore installé, téléchargé à la première vidéo") + "\n" +
+                "Reconnaissance de texte (OCR) : " + (Local.Ocr.Disponible ? "Windows, " + Local.Ocr.Langue : "aucune langue installée dans Windows");
             BoutonFfmpeg.Visibility = Media.Disponible ? Visibility.Collapsed : Visibility.Visible;
         }
 

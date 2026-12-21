@@ -40,6 +40,8 @@ namespace RsolveConvertir.Core
                 case TypeAction.Compresser: action = "Compressé (max " + Format.NombreFr(d.TailleMaxMo ?? 0) + " Mo)"; break;
                 case TypeAction.Nettoyer: action = "Métadonnées retirées"; break;
                 case TypeAction.Filigrane: action = "Filigrane"; break;
+                case TypeAction.Caviarder: action = "Caviardé"; break;
+                case TypeAction.Ocr: action = d.OcrPdf ? "PDF cherchable (OCR)" : "Texte extrait (OCR)"; break;
                 default:
                     // Plusieurs images assemblées : la « source » est le nom du PDF à créer
                     var de = File.Exists(source) ? Formats.Libelle(Formats.Ext(source)) : "Images";

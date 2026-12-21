@@ -51,7 +51,7 @@ jobs:
           $dir = Join-Path $PWD 'captures'
           $p = Start-Process -FilePath (Resolve-Path dist/RsolveConvertir.exe) -ArgumentList '--capture', "`"$dir`"" -Wait -PassThru
           Get-Content (Join-Path $dir 'resultat.txt') -ErrorAction SilentlyContinue
-          Remove-Item -Recurse -Force (Join-Path $dir 'exemples') -ErrorAction SilentlyContinue
+          Remove-Item -Recurse -Force (Join-Path $dir 'exemples'), (Join-Path $dir 'apercu') -ErrorAction SilentlyContinue
           if ($p.ExitCode -ne 0) { Write-Error "L'interface ne s'ouvre pas (code $($p.ExitCode))"; exit 1 }
 
       - name: Publier les captures (branche « captures »)

@@ -12,6 +12,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         imagemagick libheif-plugin-libde265 libheif-plugin-dav1d libheif-plugin-aomenc libheif-examples \
         librsvg2-bin libraw-bin \
         ffmpeg pandoc calibre ghostscript poppler-utils img2pdf libimage-exiftool-perl qpdf \
+        ocrmypdf tesseract-ocr-fra tesseract-ocr-eng \
     && rm -rf /var/lib/apt/lists/*
 
 # Règles ImageMagick strictes : pas de PostScript/PDF/SVG/URL, pas de programme externe, mémoire limitée

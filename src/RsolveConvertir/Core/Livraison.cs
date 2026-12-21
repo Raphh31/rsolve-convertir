@@ -51,13 +51,15 @@ namespace RsolveConvertir.Core
             }
         }
 
-        public static string Suffixe(TypeAction action)
+        public static string Suffixe(TypeAction action, string ext = "")
         {
             switch (action)
             {
                 case TypeAction.Compresser: return " (compressé)";
                 case TypeAction.Nettoyer: return " (nettoyé)";
                 case TypeAction.Filigrane: return " (filigrane)";
+                case TypeAction.Caviarder: return " (caviardé)";
+                case TypeAction.Ocr: return ext == "pdf" ? " (cherchable)" : " (texte)";
                 default: return "";
             }
         }
@@ -66,8 +68,8 @@ namespace RsolveConvertir.Core
         public static string Ranger(string produit, string source, Demande d)
         {
             var dossier = Dossier(source, d);
-            var nom = Path.GetFileNameWithoutExtension(source) + Suffixe(d.Action);
             var ext = Formats.Ext(produit);
+            var nom = Path.GetFileNameWithoutExtension(source) + Suffixe(d.Action, ext);
             var dest = AppPaths.CheminLibre(dossier, nom, ext);
             if (File.Exists(source) && string.Equals(Path.GetFullPath(dest), Path.GetFullPath(source), StringComparison.OrdinalIgnoreCase))
                 dest = AppPaths.CheminLibre(dossier, nom + " (1)", ext);
