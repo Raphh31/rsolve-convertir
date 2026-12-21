@@ -80,7 +80,8 @@ namespace RsolveConvertir.Views
 
                 var apercu = Path.Combine(dossier, "apercu");
                 Directory.CreateDirectory(apercu);
-                var pages = Local.Caviardage.Apercu(contrat, apercu);
+                // Comme dans l'appli : le moteur PDF de Windows est appelé hors du fil de l'interface
+                var pages = await Task.Run(() => Local.Caviardage.Apercu(contrat, apercu));
                 var cav = new FenetreCaviardage("Contrat de location.pdf", pages) { Width = 1000, Height = 720, Left = 0, Top = 0, WindowStartupLocation = WindowStartupLocation.Manual, ShowInTaskbar = false };
                 cav.Show();
                 cav.AjouterZone(0, new Rect(0.12, 0.18, 0.5, 0.08));
