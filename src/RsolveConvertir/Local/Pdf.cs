@@ -124,10 +124,13 @@ namespace RsolveConvertir.Local
                 {
                     throw new ErreurRsolve("PDF illisible, abîmé ou protégé par un mot de passe.", ex);
                 }
+                try
+                {
                 for (uint i = 0; i < doc.PageCount; i++)
                 {
-                    using (var page = doc.GetPage(i))
-                    using (var mem = new WinFlux.InMemoryRandomAccessStream())
+                    var page = doc.GetPage(i);
+                    var mem = new WinFlux.InMemoryRandomAccessStream();
+                    try
                     {
                         var largeurPx = (uint)Math.Max(1, Math.Round(page.Size.Width * dpi / 96.0));
                         var options = new WinPdf.PdfPageRenderOptions { DestinationWidth = largeurPx };
@@ -156,10 +159,27 @@ namespace RsolveConvertir.Local
                         });
                         progression?.Invoke((int)i + 1, (int)doc.PageCount);
                     }
+                    finally
+                    {
+                        Liberer(mem);
+                        Liberer(page);
+                    }
                 }
+                }
+                finally { Liberer(doc); }
             }
             if (pages.Count == 0) throw new ErreurRsolve("Ce PDF ne contient aucune page.");
             return pages;
+        }
+
+        /// <summary>
+        /// Libère tout de suite un objet Windows (WinRT). Laissés au ramasse-miettes, ils étaient détruits
+        /// à la fermeture de l'appli, trop tard, et la faisaient planter.
+        /// </summary>
+        public static void Liberer(object o)
+        {
+            try { (o as IDisposable)?.Dispose(); } catch { }
+            try { if (o != null && System.Runtime.InteropServices.Marshal.IsComObject(o)) System.Runtime.InteropServices.Marshal.FinalReleaseComObject(o); } catch { }
         }
 
         /// <summary>Recrée un PDF à partir d'images de pages, à la taille d'origine des pages.</summary>

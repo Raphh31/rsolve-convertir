@@ -53,6 +53,7 @@ jobs:
             $env:RSOLVE_CAPTURE = $v
             $t = Start-Process -FilePath (Resolve-Path dist/RsolveConvertir.exe) -ArgumentList '--capture', "`"$dir-test`"" -Wait -PassThru
             "Essai [$v] : code $($t.ExitCode)"
+            Get-Content (Join-Path "$dir-test" 'resultat.txt') -ErrorAction SilentlyContinue | Select-Object -First 3
           }
           $env:RSOLVE_CAPTURE = ''
           $p = Start-Process -FilePath (Resolve-Path dist/RsolveConvertir.exe) -ArgumentList '--capture', "`"$dir`"" -Wait -PassThru

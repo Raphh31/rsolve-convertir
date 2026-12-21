@@ -40,8 +40,11 @@ namespace RsolveConvertir.Local
                     try
                     {
                         var m = Moteur();
-                        _langue = m?.RecognizerLanguage?.DisplayName ?? "";
+                        var langue = m?.RecognizerLanguage;
+                        _langue = langue?.DisplayName ?? "";
                         _disponible = m != null && Pdf.RenduDisponible;
+                        Pdf.Liberer(langue);
+                        Pdf.Liberer(m);
                     }
                     catch { _disponible = false; }
                 }) { IsBackground = true };
@@ -79,6 +82,7 @@ namespace RsolveConvertir.Local
                 sb.AppendLine(Reconnaitre(moteur, pages[i], tmp));
                 progression?.Report(40 + (i + 1) * 60.0 / pages.Count);
             }
+            Pdf.Liberer(moteur);
             var texte = sb.ToString().Trim();
             if (texte.Replace("-", "").Replace("Page", "").Trim().Length == 0)
                 throw new ErreurRsolve("Aucun texte reconnu dans ce fichier.");
@@ -104,10 +108,18 @@ namespace RsolveConvertir.Local
             {
                 var flux = fs.AsRandomAccessStream();
                 var decodeur = WinImg.BitmapDecoder.CreateAsync(flux).AsTask().GetAwaiter().GetResult();
-                using (var bmp = decodeur.GetSoftwareBitmapAsync(WinImg.BitmapPixelFormat.Bgra8, WinImg.BitmapAlphaMode.Premultiplied).AsTask().GetAwaiter().GetResult())
+                var bmp = decodeur.GetSoftwareBitmapAsync(WinImg.BitmapPixelFormat.Bgra8, WinImg.BitmapAlphaMode.Premultiplied).AsTask().GetAwaiter().GetResult();
+                WinOcr.OcrResult resultat = null;
+                try
                 {
-                    var resultat = moteur.RecognizeAsync(bmp).AsTask().GetAwaiter().GetResult();
+                    resultat = moteur.RecognizeAsync(bmp).AsTask().GetAwaiter().GetResult();
                     return string.Join("\r\n", resultat.Lines.Select(l => l.Text));
+                }
+                finally
+                {
+                    Pdf.Liberer(resultat);
+                    Pdf.Liberer(bmp);
+                    Pdf.Liberer(decodeur);
                 }
             }
         }

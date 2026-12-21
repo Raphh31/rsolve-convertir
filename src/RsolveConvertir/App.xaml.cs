@@ -39,6 +39,19 @@ namespace RsolveConvertir
             Task.Run(() => Lab.Instance.Actualiser());
         }
 
+        protected override void OnExit(ExitEventArgs e)
+        {
+            // Derniers objets Windows (WinRT) libérés pendant que tout fonctionne encore
+            try
+            {
+                GC.Collect();
+                GC.WaitForPendingFinalizers();
+                GC.Collect();
+            }
+            catch { }
+            base.OnExit(e);
+        }
+
         void Erreur(object sender, DispatcherUnhandledExceptionEventArgs e)
         {
             Journal.Erreur("Interface", e.Exception);
